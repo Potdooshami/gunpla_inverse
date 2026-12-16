@@ -1,0 +1,95 @@
+{
+  "clearance_profiles": {
+    "digital": 0.06,
+    "sla": 0.15,
+    "fdm": 0.25
+  },
+  "presets": {
+    "snap_peg_1_5mm": {
+      "kind": "peg",
+      "diameter_mm": 1.5,
+      "length_mm": 2.4,
+      "chamfer_mm": 0.2,
+      "wall_mm": 0.6
+    },
+    "snap_socket_1_5mm": {
+      "kind": "socket",
+      "diameter_mm": 1.5,
+      "length_mm": 2.6,
+      "chamfer_mm": 0.15,
+      "wall_mm": 0.7
+    },
+    "snap_peg_2mm": {
+      "kind": "peg",
+      "diameter_mm": 2.0,
+      "length_mm": 3.0,
+      "chamfer_mm": 0.25,
+      "wall_mm": 0.8
+    },
+    "snap_socket_2mm": {
+      "kind": "socket",
+      "diameter_mm": 2.0,
+      "length_mm": 3.2,
+      "chamfer_mm": 0.2,
+      "wall_mm": 0.8
+    },
+    "snap_peg_3mm": {
+      "kind": "peg",
+      "diameter_mm": 3.0,
+      "length_mm": 4.2,
+      "chamfer_mm": 0.3,
+      "wall_mm": 0.9
+    },
+    "snap_socket_3mm": {
+      "kind": "socket",
+      "diameter_mm": 3.0,
+      "length_mm": 4.5,
+      "chamfer_mm": 0.25,
+      "wall_mm": 0.9
+    },
+    "polycap_ball_4mm": {
+      "kind": "polycap_ball",
+      "diameter_mm": 4.0,
+      "length_mm": 4.2,
+      "chamfer_mm": 0.0,
+      "wall_mm": 0.8
+    },
+    "polycap_socket_4mm": {
+      "kind": "polycap_socket",
+      "diameter_mm": 4.0,
+      "length_mm": 3.8,
+      "chamfer_mm": 0.2,
+      "wall_mm": 1.1
+    },
+    "slot_tab_small": {
+      "kind": "tab",
+      "diameter_mm": 1.4,
+      "length_mm": 1.8,
+      "chamfer_mm": 0.15,
+      "wall_mm": 0.6
+    },
+    "slot_receiver_small": {
+      "kind": "slot",
+      "diameter_mm": 1.4,
+      "length_mm": 2.0,
+      "chamfer_mm": 0.1,
+      "wall_mm": 0.7
+    },
+    "side_gate_standard": {
+      "kind": "gate",
+      "diameter_mm": 1.2,
+      "tip_diameter_mm": 0.5,
+      "length_mm": 3.0,
+      "chamfer_mm": 0.0,
+      "wall_mm": 0.0
+    },
+    "under_gate_standard": {
+      "kind": "gate",
+      "diameter_mm": 1.1,
+      "tip_diameter_mm": 0.45,
+      "length_mm": 2.5,
+      "chamfer_mm": 0.0,
+      "wall_mm": 0.0
+    }
+  }
+}

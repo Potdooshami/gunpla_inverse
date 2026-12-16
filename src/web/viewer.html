@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gunpla Inverse — Interactive 3D Web Viewer</title>
+  <style>
+    :root {
+      --bg: #0f141e;
+      --panel: #171f2e;
+      --border: #2a364d;
+      --accent: #e02832;
+      --gold: #eab924;
+      --text: #eef2f7;
+      --muted: #9aa7bd;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    h1 { font-size: 16px; letter-spacing: 0.3px; }
+    .subtitle { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .card h2 {
+      font-size: 12px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+      letter-spacing: 0.8px;
+    }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    button {
+      background: #232f45;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: #2f3e5c; }
+    button.active { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+    label { display: flex; justify-content: space-between; font-size: 12px; margin-top: 8px; color: var(--muted); }
+    input[type="range"] { width: 100%; margin-top: 4px; accent-color: var(--gold); }
+    .part-list { display: flex; flex-direction: column; gap: 5px; max-height: 210px; overflow-y: auto; }
+    .part-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px; border-radius: 5px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid transparent;
+      font-size: 12px; cursor: pointer;
+    }
+    .part-item:hover, .part-item.selected {
+      border-color: var(--gold); background: rgba(234, 185, 36, 0.12);
+    }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.3); flex-shrink: 0; }
+    .runner-tag { margin-left: auto; font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #27344c; color: var(--muted); }
+    #viewport { position: relative; width: 100%; height: 100%; }
+    #hud {
+      position: absolute; top: 14px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none;
+    }
+    .badge {
+      background: rgba(15,20,30,0.82); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 6px; font-size: 13px;
+    }
+    #stepBadge { background: rgba(224, 40, 50, 0.9); border-color: transparent; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <aside>
+    <div>
+      <h1 id="kitTitle">Gunpla Inverse Viewer</h1>
+      <div class="subtitle" id="kitSub">Loading kit manifest...</div>
+    </div>
+
+    <div class="card">
+      <h2>View Mode & Timeline</h2>
+      <div class="btn-row">
+        <button id="btnRunners">1. Runner View</button>
+        <button id="btnExploded">2. Exploded</button>
+        <button id="btnAssembled" class="active">3. Assembled</button>
+        <button id="btnPlay">Play Manual</button>
+      </div>
+      <label><span>Timeline Frame</span><span id="frameLabel">190 / 240</span></label>
+      <input type="range" id="timelineSlider" min="0" max="8" step="0.02" value="6.33" />
+    </div>
+
+    <div class="card">
+      <h2>Manual Assembly Steps</h2>
+      <div class="part-list" id="stepList"></div>
+    </div>
+
+    <div class="card">
+      <h2>Joint Articulation (Rig)</h2>
+      <div id="jointControls"><span class="subtitle">Loading joints...</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Parts & Runners</h2>
+      <div class="part-list" id="partList"></div>
+    </div>
+  </aside>
+
+  <main id="viewport">
+    <div id="hud">
+      <div class="badge" id="hudInfo">Drag: Orbit · Scroll: Zoom · Right-Drag: Pan</div>
+      <div class="badge" id="stepBadge">ASSEMBLED</div>
+    </div>
+  </main>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.168.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.168.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const kitPath = params.get('kit') || 'hg/h191';
+    const sub = params.get('sub') || 'head';
+    const baseDir = sub === 'head' ? `../../outputs/${kitPath}/` : `../../outputs/${kitPath}/${sub}/`;
+
+    const container = document.getElementById('viewport');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x131926);
+
+    const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 2000);
+    camera.position.set(28, 22, 34);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x334466, 1.0));
+    const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.8);
+    keyLight.position.set(50, 70, 60);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0xcce4ff, 0.9);
+    rimLight.position.set(-50, 35, -60);
+    scene.add(rimLight);
+    scene.add(new THREE.GridHelper(160, 16, 0x33415c, 0x1e283b));
+
+    let mixer = null;
+    let action = null;
+    let playing = false;
+    let manifest = null;
+    let modelRoot = null;
+    const partNodes = new Map();
+    const boneNodes = new Map();
+
+    const slider = document.getElementById('timelineSlider');
+    const frameLabel = document.getElementById('frameLabel');
+    const stepBadge = document.getElementById('stepBadge');
+
+    function setTimelineSec(sec) {
+      if (!mixer || !action) return;
+      const clamped = Math.max(0, Math.min(manifest.duration_sec, sec));
+      slider.value = clamped.toFixed(2);
+      action.time = clamped;
+      mixer.update(0);
+      const frame = Math.round(clamped * manifest.fps) + 1;
+      frameLabel.textContent = `${frame} / ${manifest.total_frames}`;
+      updateStepBadge(frame);
+    }
+
+    function updateStepBadge(frame) {
+      if (!manifest) return;
+      if (frame <= 40) { stepBadge.textContent = 'RUNNER VIEW'; return; }
+      if (frame <= 90) { stepBadge.textContent = 'EXPLODED VIEW'; return; }
+      for (const st of manifest.steps) {
+        if (frame >= st.frame_start && frame <= st.frame_end) {
+          stepBadge.textContent = `STEP ${st.step_index}: ${st.child_part_id} + ${st.parent_part_id}`;
+          return;
+        }
+      }
+      stepBadge.textContent = frame > 190 ? 'ARTICULATION DEMO' : 'ASSEMBLED';
+    }
+
+    function highlightPart(nodeName) {
+      partNodes.forEach((obj, name) => {
+        obj.traverse((ch) => {
+          if (ch.isMesh && ch.material && 'emissive' in ch.material) {
+            ch.material.emissive.setHex(name === nodeName ? 0x553300 : 0x000000);
+          }
+        });
+      });
+    }
+
+    async function init() {
+      const resp = await fetch(`${baseDir}web_manifest.json`);
+      manifest = await resp.json();
+
+      document.getElementById('kitTitle').textContent = manifest.kit_meta.name;
+      document.getElementById('kitSub').textContent = `${manifest.kit_meta.grade.toUpperCase()}/${manifest.kit_meta.kit_id} · ${manifest.kit_meta.scale} · ${manifest.kit_meta.sub_assembly.toUpperCase()}`;
+      slider.max = manifest.duration_sec;
+
+      const loader = new GLTFLoader();
+      const gltf = await loader.loadAsync(`${baseDir}${manifest.glb_file}`);
+      modelRoot = gltf.scene;
+      scene.add(modelRoot);
+
+      modelRoot.traverse((obj) => {
+        if (obj.name.startsWith('PART_')) partNodes.set(obj.name, obj);
+        if (obj.name.startsWith('JNT_')) boneNodes.set(obj.name, obj);
+      });
+
+      if (gltf.animations && gltf.animations.length > 0) {
+        mixer = new THREE.AnimationMixer(modelRoot);
+        action = mixer.clipAction(gltf.animations[0]);
+        action.play();
+        action.paused = true;
+        setTimelineSec(6.33);
+      }
+
+      // Focus camera on assembled model
+      const box = new THREE.Box3().setFromObject(modelRoot);
+      const center = box.getCenter(new THREE.Vector3());
+      controls.target.copy(center);
+      controls.update();
+
+      // Populate steps
+      const stepList = document.getElementById('stepList');
+      manifest.steps.forEach((st) => {
+        const el = document.createElement('div');
+        el.className = 'part-item';
+        el.innerHTML = `<strong>#${st.step_index}</strong><span>${st.child_part_id} → ${st.parent_part_id}</span>`;
+        el.onclick = () => {
+          playing = false;
+          setTimelineSec(st.time_end_sec);
+          highlightPart(`PART_${st.child_part_id}`);
+        };
+        stepList.appendChild(el);
+      });
+
+      // Populate parts
+      const partList = document.getElementById('partList');
+      manifest.parts.forEach((p) => {
+        const el = document.createElement('div');
+        el.className = 'part-item';
+        el.innerHTML = `<span class="swatch" style="background:${p.color_hex}"></span><span>${p.part_id} ${p.display_name}</span><span class="runner-tag">${p.runner_id}</span>`;
+        el.onclick = () => highlightPart(p.node_name);
+        partList.appendChild(el);
+      });
+
+      // Populate interactive joint sliders
+      const jc = document.getElementById('jointControls');
+      jc.innerHTML = '';
+      manifest.joints.forEach((j) => {
+        const node = boneNodes.get(j.bone_name);
+        const lim = j.limits_deg || {};
+        for (const [axis, labelTxt, minKey, maxKey] of [
+          ['x', 'Pitch (X)', 'x_min', 'x_max'],
+          ['y', 'Yaw (Z/Y)', 'z_min', 'z_max'],
+          ['z', 'Roll (Y/Z)', 'y_min', 'y_max'],
+        ]) {
+          const minV = lim[minKey] ?? -30;
+          const maxV = lim[maxKey] ?? 30;
+          const lbl = document.createElement('label');
+          lbl.innerHTML = `<span>${j.bone_name} · ${labelTxt}</span><span>0°</span>`;
+          const inp = document.createElement('input');
+          inp.type = 'range'; inp.min = minV; inp.max = maxV; inp.value = 0; inp.step = 1;
+          inp.oninput = () => {
+            lbl.lastChild.textContent = `${inp.value}°`;
+            if (node) {
+              playing = false;
+              node.rotation[axis] = THREE.MathUtils.degToRad(Number(inp.value));
+            }
+          };
+          jc.appendChild(lbl);
+          jc.appendChild(inp);
+        }
+      });
+    }
+
+    document.getElementById('btnRunners').onclick = () => { playing = false; setTimelineSec(0.2); };
+    document.getElementById('btnExploded').onclick = () => { playing = false; setTimelineSec(2.8); };
+    document.getElementById('btnAssembled').onclick = () => { playing = false; setTimelineSec(6.33); };
+    document.getElementById('btnPlay').onclick = () => {
+      playing = !playing;
+      document.getElementById('btnPlay').classList.toggle('active', playing);
+    };
+    slider.oninput = () => { playing = false; setTimelineSec(Number(slider.value)); };
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      if (playing && mixer && action && manifest) {
+        let next = action.time + dt;
+        if (next > manifest.duration_sec) next = 0;
+        setTimelineSec(next);
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    init().catch((err) => {
+      document.getElementById('kitSub').textContent = `Load error: ${err.message}`;
+      console.error(err);
+    });
+    animate();
+  </script>
+</body>
+</html>

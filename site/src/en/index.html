@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KITFRAME 3D — HGUC #191 RX-78-2 3D Paint Simulator, Manual & Runner Viewer</title>
+  <meta name="description" content="Interactive 1/144 HGUC #191 RX-78-2 [Revive] 3D custom paint simulator, 14-joint live pose viewer, 10-step 3D assembly manual, and 141-part 5-runner inspector." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="KITFRAME 3D — HGUC #191 RX-78-2 Interactive 3D Paint & Pose Lab" />
+  <meta property="og:description" content="141 1:1 Parts · 5 Runners · 14-Joint Rig. Test custom paint schemes and share your build link directly in browser." />
+  <meta property="og:image" content="/assets/hg/h191/og_h191.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="alternate" hreflang="ko" href="/" />
+  <link rel="alternate" hreflang="en" href="/en/" />
+  <link rel="stylesheet" href="/style.css?v=17" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/en/">
+      <span class="brand-badge">KITFRAME 3D</span>
+      <span class="brand-title">Interactive Plastic Model Lab</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#studio" data-i18n="nav_studio">3D Paint &amp; Pose Lab</a>
+      <a href="#runners" data-i18n="nav_runners">5 Runners</a>
+      <a href="#video" data-i18n="nav_video">Assembly Video</a>
+      <a href="#poses" data-i18n="nav_poses">Pose Gallery</a>
+      <a href="#about" data-i18n="nav_about">About</a>
+      <button id="lang-toggle" class="lang-btn">한국어</button>
+    </nav>
+  </header>
+
+  <section id="studio" class="studio-grid">
+    <div class="viewport-wrap">
+      <canvas id="webgl-canvas"></canvas>
+      <div class="vp-overlay-top">
+        <div class="kit-pill">
+          <div class="grade">HGUC #191 · 1/144</div>
+          <h1 data-i18n="kit_name">RX-78-2 Gundam [Revive]</h1>
+          <div class="meta" data-i18n="kit_meta">1/144 Scale · 141 1:1 Parts · 5 Runners · 14-Joint Rig</div>
+        </div>
+        <div class="vp-actions">
+          <button id="btn-share" class="btn-float primary">🔗 <span data-i18n="btn_share">Share Paint URL</span></button>
+          <button id="btn-snap" class="btn-float">📸 <span data-i18n="btn_snap">Save PNG Card</span></button>
+        </div>
+      </div>
+      <div id="vp-loader" class="vp-loader">
+        <div class="spinner"></div>
+        <div style="font-size:13px;font-weight:600;">Loading 141-Part 3D Rig… <span id="load-pct">0%</span></div>
+      </div>
+      <div id="part-labels-3d"></div>
+      <div id="incoming-parts-hud" class="incoming-hud"></div>
+      <button id="btn-vp-replay" class="btn-vp-replay" title="Replay current step animation">↺ <span data-i18n="btn_replay">Replay</span></button>
+      <div class="vp-hint" data-i18n="hint">Drag: Orbit · Scroll/Pinch: Zoom · Right-Drag: Pan</div>
+    </div>
+
+    <aside class="panel">
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="paint" data-i18n="tab_paint">🎨 Paint Lab</button>
+        <button class="tab-btn" data-tab="pose" data-i18n="tab_pose">🦾 14-Joint Pose</button>
+        <button class="tab-btn" data-tab="manual" data-i18n="tab_manual">🔧 10-Step Build</button>
+      </div>
+      <div class="tab-body">
+        <div id="pane-paint" class="tab-pane active">
+          <div class="card">
+            <h3 data-i18n="h_presets">Iconic Color Presets</h3>
+            <div id="preset-grid" class="preset-grid"></div>
+          </div>
+          <div class="card">
+            <div class="card-head-row">
+              <h3 data-i18n="h_zones">Per-Zone Custom Colors &amp; Mr. Color Match</h3>
+              <button id="btn-reset-paint" class="btn-mini-reset" title="Reset to Original RX-78 default colors & finish">↺ <span data-i18n="btn_reset_paint">Reset</span></button>
+            </div>
+            <div id="color-zones"></div>
+          </div>
+          <div class="card">
+            <h3 data-i18n="h_finish">Surface Finish (Matte / Metallic)</h3>
+            <div class="slider-label"><span data-i18n="lbl_rough">Matte ↔ Gloss</span><span id="rough-val">0.32</span></div>
+            <input id="rough-slider" type="range" min="0.08" max="0.92" step="0.02" value="0.32" />
+            <div class="slider-label"><span data-i18n="lbl_metal">Metallic Sheen</span><span id="metal-val">0.05</span></div>
+            <input id="metal-slider" type="range" min="0" max="0.95" step="0.02" value="0.05" />
+          </div>
+        </div>
+
+        <div id="pane-pose" class="tab-pane">
+          <div class="card">
+            <h3 data-i18n="h_poses">Live 14-Joint Rig Pose Switcher</h3>
+            <div id="pose-btns" class="preset-grid"></div>
+          </div>
+        </div>
+
+        <div id="pane-manual" class="tab-pane">
+          <div class="card">
+            <h3 data-i18n="h_timeline">10-Step 3D Assembly Manual</h3>
+            <div class="step-callout">
+              <div class="step-callout-top">
+                <span id="cur-step-badge" class="step-badge">STEP 1-1</span>
+                <span id="cur-step-counter" class="step-counter">1 / 62</span>
+              </div>
+              <div id="cur-step-caption" class="step-caption">Select a section or press Next to assemble step-by-step.</div>
+              <div id="cur-step-manual-wrap" class="step-manual-cut" title="Click to zoom manual diagram">
+                <img id="cur-step-manual-img" src="" alt="Bandai Manual Step Diagram" />
+                <span class="zoom-tag">🔍 Click Zoom</span>
+              </div>
+            </div>
+            <div class="step-nav-row">
+              <button id="prev-step-btn" class="step-nav-btn">◀ <span data-i18n="btn_prev">Prev</span></button>
+              <button id="replay-step-btn" class="step-nav-btn replay" title="Replay current step">↺ <span data-i18n="btn_replay">Replay</span></button>
+              <button id="next-step-btn" class="step-nav-btn primary"><span data-i18n="btn_next">Next Step</span> ▶</button>
+            </div>
+            <div id="step-btns" class="step-grid" style="margin-bottom:10px;"></div>
+            <button id="play-btn" class="btn-float" style="width:100%;justify-content:center;margin-bottom:8px;">▶ Play All</button>
+            <div class="slider-label"><span>Frame</span><span id="frame-val">540 / 600</span></div>
+            <input id="timeline-slider" type="range" min="1" max="600" step="1" value="540" />
+          </div>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <section id="runners" class="container">
+    <div class="sec-head">
+      <div>
+        <h2 data-i18n="sec_runners_t">1:1 Runner Orthographic Inspector (5 Runners · 141 Parts)</h2>
+        <p data-i18n="sec_runners_s">Explore all 5 verified orthographic runner projections (A, B, C, PC-002, SB-13).</p>
+      </div>
+    </div>
+    <div class="runner-tabs">
+      <button class="rtab active" data-runner="A">Runner A (18)</button>
+      <button class="rtab" data-runner="B">Runner B (53)</button>
+      <button class="rtab" data-runner="C">Runner C (51)</button>
+      <button class="rtab" data-runner="PC-002">PC-002 (17)</button>
+      <button class="rtab" data-runner="SB-13">SB-13 (2)</button>
+    </div>
+    <div class="runner-layout">
+      <div class="runner-stage">
+        <div class="runner-view-toggle" role="group" aria-label="Runner view mode">
+          <button class="rv-btn active" data-rview="3d" data-i18n="rview_3d">3D</button>
+          <button class="rv-btn" data-rview="manual" data-i18n="rview_manual">Manual</button>
+          <button class="rv-btn" data-rview="real" data-i18n="rview_real">Photo</button>
+        </div>
+        <div class="runner-img-wrap">
+          <img id="runner-img-3d" class="runner-layer" src="/assets/hg/h191/runners/runner_A.webp" alt="HGUC #191 Runner 3D Orthographic" />
+          <img id="runner-img-manual" class="runner-layer overlay" src="/assets/hg/h191/refs/manual_A.webp" alt="HGUC #191 Runner Manual CAD" />
+          <img id="runner-img-real" class="runner-layer overlay" src="/assets/hg/h191/refs/real_A.webp" alt="HGUC #191 Runner Real Photo" />
+          <div id="runner-hotspots"></div>
+        </div>
+      </div>
+      <div class="part-3d-card">
+        <div class="part-3d-vp">
+          <canvas id="part-preview-canvas"></canvas>
+          <canvas id="part-ref-canvas"></canvas>
+          <div id="part-3d-hint" class="part-3d-hint" data-i18n="part_3d_hint">Hover any part on the runner for live 3D view (drag to orbit)</div>
+        </div>
+        <div id="part-compare-strip" class="part-compare-strip">
+          <div class="part-compare-cell"><canvas id="cmp-manual-canvas"></canvas><span data-i18n="lbl_manual_shot">Manual Shot</span></div>
+          <div class="part-compare-cell"><canvas id="cmp-real-canvas"></canvas><span data-i18n="lbl_real_shot">Runner Photo</span></div>
+        </div>
+        <div class="part-mode-bar">
+          <button class="pmode-btn active" data-pmode="3d" data-i18n="pmode_3d">🧊 3D View</button>
+          <button class="pmode-btn" data-pmode="manual" data-i18n="pmode_manual">📄 Manual</button>
+          <button class="pmode-btn" data-pmode="real" data-i18n="pmode_real">📷 Photo</button>
+          <button class="pmode-btn" data-pmode="all" data-i18n="pmode_all">◫ Compare</button>
+        </div>
+        <div class="part-3d-info">
+          <div class="part-3d-head">
+            <span id="p3d-sw" class="part-3d-sw" style="background:#C9242B"></span>
+            <span id="p3d-code" class="part-3d-code">A-15</span>
+            <span id="p3d-runner" class="part-3d-rbadge">RUNNER A</span>
+          </div>
+          <div id="p3d-name" class="part-3d-name">A-15 Shield Red Faceted Front Armor Plate</div>
+          <div id="p3d-meta" class="part-3d-meta">Bandai PS Gundam Red · STEP 10-2a</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="video" class="container">
+    <div class="sec-head">
+      <div>
+        <h2 data-i18n="sec_video_t">10-Step 3D Video Instruction Manual (1280×720 HD)</h2>
+        <p data-i18n="sec_video_s">Full manual sequence: Body → Head → Arms → Upper Body → Legs → Waist → Full Body → Weapons.</p>
+      </div>
+    </div>
+    <div class="video-box">
+      <video controls playsinline preload="metadata" poster="/assets/hg/h191/og_h191.jpg">
+        <source src="/assets/hg/h191/full_manual.mp4" type="video/mp4" />
+      </video>
+    </div>
+  </section>
+
+  <section id="poses" class="container">
+    <div class="sec-head">
+      <div>
+        <h2 data-i18n="sec_poses_t">Studio Hero Pose Gallery</h2>
+        <p data-i18n="sec_poses_s">6 high-resolution studio action shots posed directly with the 14-joint rigid rig.</p>
+      </div>
+    </div>
+    <div class="pose-grid">
+      <div class="pose-card"><img src="/assets/hg/h191/poses/01_last_shooting.webp" alt="Last Shooting" loading="lazy" /><div class="cap">1. Last Shooting</div></div>
+      <div class="pose-card"><img src="/assets/hg/h191/poses/02_aerial_rifle_fire.webp" alt="Aerial Rifle Fire" loading="lazy" /><div class="cap">2. Aerial Beam Rifle Fire</div></div>
+      <div class="pose-card"><img src="/assets/hg/h191/poses/03_two_hand_snipe.webp" alt="Precision Rifle Aim" loading="lazy" /><div class="cap">3. Precision Rifle Aim</div></div>
+      <div class="pose-card"><img src="/assets/hg/h191/poses/04_kneeling_beam_saber.webp" alt="Kneeling Beam Saber" loading="lazy" /><div class="cap">4. Kneeling Beam Saber Slash</div></div>
+      <div class="pose-card"><img src="/assets/hg/h191/poses/05_aerial_saber_charge.webp" alt="Aerial Saber Charge" loading="lazy" /><div class="cap">5. Aerial Beam Saber Charge</div></div>
+      <div class="pose-card"><img src="/assets/hg/h191/poses/06_katoki_hero_stand.webp" alt="Katoki Stand" loading="lazy" /><div class="cap">6. Katoki Full-Armor Stand</div></div>
+    </div>
+  </section>
+
+  <section id="about" class="container">
+    <div class="sec-head">
+      <div>
+        <h2 data-i18n="sec_about_t">Engineering Pipeline (About KITFRAME 3D)</h2>
+        <p data-i18n="sec_about_s">Headless Blender procedural reverse-engineering + CV orthographic runner verification + Three.js WebGL.</p>
+      </div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="val">141</div><div class="lbl">1:1 Individual Parts (5 Runners)</div></div>
+      <div class="stat-card"><div class="val">14</div><div class="lbl">Unified Rigid-Bone Joints</div></div>
+      <div class="stat-card"><div class="val">0.92</div><div class="lbl">Runner Ortho Edge-F1 Score</div></div>
+      <div class="stat-card"><div class="val">0 ms</div><div class="lbl">Serverless Edge Delivery</div></div>
+    </div>
+  </section>
+
+  <footer>
+    <p>KITFRAME 3D is an unofficial fan engineering project and is not affiliated with or endorsed by Bandai Namco / Bandai Spirits.</p>
+    <p style="margin-top:6px;">Kit Reference: <a href="https://www.dalong.net/reviews/hg/h191/h191_p.htm" target="_blank" rel="noopener">Dalong.net HGUC #191 Review</a> · 3D models are view-only in browser (no file download).</p>
+  </footer>
+
+  <div id="manual-lightbox" class="manual-lightbox"><img id="manual-lightbox-img" src="" alt="Manual Zoom" /></div>
+  <div id="toast" class="toast"></div>
+  <script type="module" src="/app.js?v=17"></script>
+</body>
+</html>

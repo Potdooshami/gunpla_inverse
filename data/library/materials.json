@@ -1,0 +1,139 @@
+{
+  "materials": {
+    "ps_white": {
+      "label": "Bandai PS Gundam White",
+      "plastic_type": "PS",
+      "hex": "#F1F2EE",
+      "roughness": 0.30,
+      "metallic": 0.0,
+      "subsurface": 0.06,
+      "transmission": 0.0
+    },
+    "ps_red": {
+      "label": "Bandai PS Gundam Red",
+      "plastic_type": "PS",
+      "hex": "#C9242B",
+      "roughness": 0.28,
+      "metallic": 0.0,
+      "subsurface": 0.05,
+      "transmission": 0.0
+    },
+    "ps_blue": {
+      "label": "Bandai PS Gundam Blue",
+      "plastic_type": "PS",
+      "hex": "#214FA1",
+      "roughness": 0.30,
+      "metallic": 0.0,
+      "subsurface": 0.04,
+      "transmission": 0.0
+    },
+    "ps_yellow": {
+      "label": "Bandai PS Gundam Yellow",
+      "plastic_type": "PS",
+      "hex": "#EAB924",
+      "roughness": 0.30,
+      "metallic": 0.0,
+      "subsurface": 0.06,
+      "transmission": 0.0
+    },
+    "ps_dark_grey": {
+      "label": "Bandai PS Joint/Weapon Dark Grey",
+      "plastic_type": "PS",
+      "hex": "#3C3F46",
+      "roughness": 0.42,
+      "metallic": 0.05,
+      "subsurface": 0.02,
+      "transmission": 0.0
+    },
+    "ps_frame_grey": {
+      "label": "Bandai PS Inner Frame Grey",
+      "plastic_type": "PS",
+      "hex": "#4E525A",
+      "roughness": 0.40,
+      "metallic": 0.08,
+      "subsurface": 0.02,
+      "transmission": 0.0
+    },
+    "pe_polycap_grey": {
+      "label": "Bandai PE Polycap Soft Grey",
+      "plastic_type": "PE",
+      "hex": "#5C6066",
+      "roughness": 0.58,
+      "metallic": 0.0,
+      "subsurface": 0.14,
+      "transmission": 0.0
+    },
+    "ps_sensor_black": {
+      "label": "Bandai PS Visor Shadow Black",
+      "plastic_type": "PS",
+      "hex": "#1B1D21",
+      "roughness": 0.35,
+      "metallic": 0.0,
+      "subsurface": 0.0,
+      "transmission": 0.0
+    },
+    "clear_pink": {
+      "label": "Bandai Clear Beam Saber Pink",
+      "plastic_type": "SB",
+      "hex": "#FF4FA3",
+      "roughness": 0.16,
+      "metallic": 0.0,
+      "subsurface": 0.12,
+      "transmission": 0.35
+    },
+    "clear_green": {
+      "label": "Bandai Clear Camera Green",
+      "plastic_type": "PS_CLEAR",
+      "hex": "#2BE07A",
+      "roughness": 0.14,
+      "metallic": 0.0,
+      "subsurface": 0.0,
+      "transmission": 0.65
+    },
+    "clear_yellow": {
+      "label": "Bandai Clear Dual-Eye Yellow",
+      "plastic_type": "PS_CLEAR",
+      "hex": "#F7D928",
+      "roughness": 0.14,
+      "metallic": 0.0,
+      "subsurface": 0.08,
+      "transmission": 0.62
+    },
+    "foil_metallic_green": {
+      "label": "Bandai Foil Sticker Metallic Green",
+      "plastic_type": "FOIL",
+      "hex": "#2FE87A",
+      "roughness": 0.16,
+      "metallic": 0.85,
+      "subsurface": 0.0,
+      "transmission": 0.0
+    },
+    "foil_metallic_red": {
+      "label": "Bandai Foil Sticker Main Camera Red",
+      "plastic_type": "FOIL",
+      "hex": "#E0222A",
+      "roughness": 0.15,
+      "metallic": 0.72,
+      "subsurface": 0.0,
+      "transmission": 0.0
+    },
+    "foil_metallic_yellow": {
+      "label": "Bandai Foil Sticker Dual-Eye Yellow",
+      "plastic_type": "FOIL",
+      "hex": "#F8D12F",
+      "roughness": 0.18,
+      "metallic": 0.82,
+      "subsurface": 0.0,
+      "transmission": 0.0
+    },
+    "runner_grey": {
+      "label": "Bandai Runner Neutral Grey",
+      "plastic_type": "PS",
+      "hex": "#8B9098",
+      "roughness": 0.38,
+      "metallic": 0.0,
+      "subsurface": 0.04,
+      "transmission": 0.0
+    }
+  }
+}

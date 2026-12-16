@@ -1,0 +1,12 @@
+{
+  "grades": {
+    "hg": { "scale": "1/144", "denominator": 144.0, "default_height_m": 18.0 },
+    "rg": { "scale": "1/144", "denominator": 144.0, "default_height_m": 18.0 },
+    "eg": { "scale": "1/144", "denominator": 144.0, "default_height_m": 18.0 },
+    "mg": { "scale": "1/100", "denominator": 100.0, "default_height_m": 18.0 },
+    "fm": { "scale": "1/100", "denominator": 100.0, "default_height_m": 18.0 },
+    "re": { "scale": "1/100", "denominator": 100.0, "default_height_m": 18.0 },
+    "pg": { "scale": "1/60",  "denominator": 60.0,  "default_height_m": 18.0 },
+    "sd": { "scale": "non-scale", "denominator": 144.0, "default_height_m": 12.0 }
+  }
+}

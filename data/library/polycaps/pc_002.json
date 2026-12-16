@@ -1,0 +1,76 @@
+{
+  "runner_standard": "PC-002",
+  "plastic_type": "PE",
+  "default_material": "pe_polycap_grey",
+  "description": "Bandai standard HG polycap runner PC-002 shared across HGUC Revive, HGCE, HGBF, and modern 1/144 kits.",
+  "parts": {
+    "PC-1": {
+      "display_name": "PC-1 Neck Double-Ball Polycap",
+      "geometry_ops": [
+        {
+          "op": "add",
+          "type": "cylinder",
+          "radius_mm": 2.2,
+          "depth_mm": 3.4,
+          "segments": 24,
+          "transform": { "location_mm": [0.0, 0.0, 0.0] }
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [3.2, 3.6, 2.2],
+          "bevel_mm": 0.25,
+          "transform": { "location_mm": [0.0, 0.0, -2.1] }
+        },
+        {
+          "op": "add",
+          "type": "cylinder",
+          "radius_mm": 1.35,
+          "depth_mm": 2.6,
+          "segments": 20,
+          "transform": { "location_mm": [0.0, 0.0, 2.4] }
+        },
+        {
+          "op": "add",
+          "type": "sphere",
+          "radius_mm": 2.0,
+          "segments": 24,
+          "transform": { "location_mm": [0.0, 0.0, 4.0] }
+        },
+        {
+          "op": "add",
+          "type": "cylinder",
+          "radius_mm": 1.5,
+          "depth_mm": 2.4,
+          "segments": 20,
+          "transform": { "location_mm": [0.0, 0.0, -3.6] }
+        }
+      ],
+      "connectors": [
+        {
+          "id": "neck_ball_top",
+          "kind": "polycap_ball",
+          "preset": "polycap_ball_4mm",
+          "position_mm": [0.0, 0.0, 4.0],
+          "axis": [0.0, 0.0, 1.0],
+          "generate_geometry": false
+        },
+        {
+          "id": "torso_peg_bottom",
+          "kind": "peg",
+          "preset": "snap_peg_3mm",
+          "position_mm": [0.0, 0.0, -4.5],
+          "axis": [0.0, 0.0, -1.0],
+          "generate_geometry": false
+        },
+        {
+          "id": "gate_side",
+          "kind": "gate",
+          "preset": "side_gate_standard",
+          "position_mm": [-2.2, 0.0, 0.0],
+          "axis": [-1.0, 0.0, 0.0]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,900 @@
+{
+  "kit_meta": {
+    "grade": "hg",
+    "kit_id": "h191",
+    "name": "HGUC #191 RX-78-2 Gundam [Revive]",
+    "scale": "1/144",
+    "canonical_height_m": 18.0,
+    "dalong_url": "https://www.dalong.net/reviews/hg/h191/h191_i.htm",
+    "sub_assembly": "head",
+    "root_part_id": "PC-1",
+    "clearance_profile": "digital",
+    "expected_bbox_mm": {
+      "width_mm": [17.0, 25.0],
+      "depth_mm": [12.0, 19.0],
+      "height_mm": [18.0, 27.0]
+    },
+    "fidelity_references": {
+      "front_iso": {
+        "source_rel_path": "review/h191_08.jpg",
+        "crop_norm": [0.35, 0.04, 0.59, 0.28],
+        "render_filename": "03_assembled_front_iso.png"
+      },
+      "rear_iso": {
+        "source_rel_path": "review/h191_09.jpg",
+        "crop_norm": [0.45, 0.05, 0.65, 0.26],
+        "render_filename": "04_assembled_rear_iso.png"
+      }
+    }
+  },
+  "runners": [
+    {
+      "runner_id": "A",
+      "display_name": "Runner A (System Injection Multi-Color)",
+      "material_ref": "ps_red",
+      "frame_size_mm": [76.0, 44.0],
+      "origin_offset_mm": [-46.0, 12.0, -26.0],
+      "outer_rail_diameter_mm": 3.0,
+      "sub_rail_diameter_mm": 2.0,
+      "color_zones": [
+        {
+          "material_ref": "clear_yellow",
+          "x_min_mm": -40.0,
+          "x_max_mm": -6.0,
+          "y_min_mm": -25.0,
+          "y_max_mm": 25.0
+        },
+        {
+          "material_ref": "ps_red",
+          "x_min_mm": -6.0,
+          "x_max_mm": 40.0,
+          "y_min_mm": -25.0,
+          "y_max_mm": 25.0
+        }
+      ],
+      "part_ids": ["A-1", "A-2", "A-3"]
+    },
+    {
+      "runner_id": "B",
+      "display_name": "Runner B (White Armor)",
+      "material_ref": "ps_white",
+      "frame_size_mm": [92.0, 62.0],
+      "origin_offset_mm": [48.0, 8.0, -26.0],
+      "outer_rail_diameter_mm": 3.0,
+      "sub_rail_diameter_mm": 2.0,
+      "part_ids": ["B-19", "B-20", "B-21", "B-25"]
+    },
+    {
+      "runner_id": "PC-002",
+      "display_name": "Runner PC-002 (Polycap PE)",
+      "material_ref": "pe_polycap_grey",
+      "frame_size_mm": [36.0, 32.0],
+      "origin_offset_mm": [-46.0, -34.0, -26.0],
+      "outer_rail_diameter_mm": 2.6,
+      "sub_rail_diameter_mm": 1.8,
+      "part_ids": ["PC-1"]
+    }
+  ],
+  "parts": [
+    {
+      "part_id": "PC-1",
+      "display_name": "PC-1 Neck Double-Ball Polycap",
+      "sub_assembly": "head",
+      "runner_id": "PC-002",
+      "material_ref": "pe_polycap_grey",
+      "library_ref": "polycaps/pc_002:PC-1",
+      "smooth_angle_deg": 40.0,
+      "runner_placement": {
+        "position_mm": [0.0, 0.0, 0.0],
+        "rotation_deg": [90.0, 0.0, 0.0]
+      },
+      "notes": "Shared Bandai PC-002 neck polycap from Step 1 (Body) mating into Head Core A-3."
+    },
+    {
+      "part_id": "A-3",
+      "display_name": "A-3 Internal Head Core & Red Chin",
+      "sub_assembly": "head",
+      "runner_id": "A",
+      "material_ref": "ps_red",
+      "smooth_angle_deg": 30.0,
+      "runner_placement": {
+        "position_mm": [16.0, -2.0, 0.0],
+        "rotation_deg": [-90.0, 0.0, 0.0]
+      },
+      "geometry_ops": [
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [4.8, 5.8, 7.6],
+          "bevel_mm": 0.2,
+          "transform": { "location_mm": [0.0, 0.4, 3.8] }
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [6.8, 2.2, 2.5],
+          "bevel_mm": 0.16,
+          "transform": { "location_mm": [0.0, 0.3, 4.4] }
+        },
+        {
+          "op": "add",
+          "type": "loft_profiles",
+          "loft_axis": "Z",
+          "profiles": [
+            {
+              "z_mm": -1.55,
+              "points_2d": [[-0.60, -5.55], [0.60, -5.55], [0.80, -3.1], [-0.80, -3.1]]
+            },
+            {
+              "z_mm": -0.35,
+              "points_2d": [[-0.90, -6.05], [0.90, -6.05], [1.05, -2.9], [-1.05, -2.9]]
+            },
+            {
+              "z_mm": 1.05,
+              "points_2d": [[-1.08, -5.80], [1.08, -5.80], [1.20, -2.7], [-1.20, -2.7]]
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "type": "extrude_polygon",
+          "points_2d": [[0.38, 3.15], [2.55, 3.55], [2.45, 3.92], [0.35, 3.52]],
+          "depth_mm": 1.4,
+          "plane": "XZ",
+          "mirror_x": true,
+          "transform": { "location_mm": [0.0, -4.55, 0.0] }
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [2.2, 6.8, 2.6],
+          "bevel_mm": 0.14,
+          "transform": { "location_mm": [0.0, 0.2, 9.4] }
+        }
+      ],
+      "connectors": [
+        {
+          "id": "neck_socket",
+          "kind": "polycap_socket",
+          "preset": "polycap_socket_4mm",
+          "position_mm": [0.0, 0.0, 0.0],
+          "axis": [0.0, 0.0, -1.0],
+          "wall_mm": 0.65,
+          "length_mm": 2.4
+        },
+        {
+          "id": "visor_peg",
+          "kind": "peg",
+          "preset": "snap_peg_1_5mm",
+          "position_mm": [0.0, -2.5, 4.3],
+          "axis": [0.0, -1.0, 0.0],
+          "length_mm": 2.0
+        },
+        {
+          "id": "face_peg",
+          "kind": "peg",
+          "preset": "snap_peg_1_5mm",
+          "position_mm": [0.0, -2.5, 1.85],
+          "axis": [0.0, -1.0, 0.0],
+          "length_mm": 2.1
+        },
+        {
+          "id": "rear_helmet_peg",
+          "kind": "peg",
+          "preset": "snap_peg_2mm",
+          "position_mm": [0.0, 3.3, 4.6],
+          "axis": [0.0, 1.0, 0.0],
+          "length_mm": 2.5
+        },
+        {
+          "id": "front_helmet_peg",
+          "kind": "peg",
+          "preset": "snap_peg_2mm",
+          "position_mm": [0.0, -2.5, 6.8],
+          "axis": [0.0, -1.0, 0.0],
+          "length_mm": 2.3
+        },
+        {
+          "id": "gate_side",
+          "kind": "gate",
+          "preset": "side_gate_standard",
+          "position_mm": [2.4, 0.4, 3.8],
+          "axis": [1.0, 0.0, 0.0]
+        }
+      ]
+    },
+    {
+      "part_id": "A-1",
+      "display_name": "A-1 Clear Yellow Dual-Eye Visor",
+      "sub_assembly": "head",
+      "runner_id": "A",
+      "material_ref": "clear_yellow",
+      "smooth_angle_deg": 28.0,
+      "runner_placement": {
+        "position_mm": [-22.0, 0.0, 0.0],
+        "rotation_deg": [-90.0, 0.0, 0.0]
+      },
+      "geometry_ops": [
+        {
+          "op": "add",
+          "type": "extrude_polygon",
+          "points_2d": [[0.40, -0.32], [2.75, 0.14], [2.58, 0.78], [0.46, 0.34]],
+          "depth_mm": 1.3,
+          "plane": "XZ",
+          "mirror_x": true,
+          "bevel_mm": 0.05,
+          "transform": { "location_mm": [0.0, -2.05, 0.05] }
+        },
+        {
+          "op": "add",
+          "type": "loft_profiles",
+          "loft_axis": "Y",
+          "profiles": [
+            {
+              "offset_mm": -2.42,
+              "points_2d": [[-3.15, -0.60], [0.0, -0.88], [3.15, -0.60], [3.05, 0.96], [0.0, 0.80], [-3.05, 0.96]]
+            },
+            {
+              "offset_mm": -0.2,
+              "points_2d": [[-3.50, -0.70], [0.0, -0.90], [3.50, -0.70], [3.40, 1.10], [0.0, 0.95], [-3.40, 1.10]]
+            }
+          ],
+          "material_override": "ps_sensor_black"
+        }
+      ],
+      "connectors": [
+        {
+          "id": "visor_socket",
+          "kind": "socket",
+          "preset": "snap_socket_1_5mm",
+          "position_mm": [0.0, 0.0, 0.0],
+          "axis": [0.0, 1.0, 0.0],
+          "length_mm": 2.0,
+          "generate_geometry": false
+        },
+        {
+          "id": "gate_top",
+          "kind": "gate",
+          "preset": "side_gate_standard",
+          "position_mm": [-3.4, -0.5, 0.2],
+          "axis": [-1.0, 0.0, 0.0]
+        }
+      ]
+    },
+    {
+      "part_id": "B-25",
+      "display_name": "B-25 Sculpted Faceplate Mask",
+      "sub_assembly": "head",
+      "runner_id": "B",
+      "material_ref": "ps_white",
+      "smooth_angle_deg": 26.0,
+      "runner_placement": {
+        "position_mm": [-28.0, -16.0, 0.0],
+        "rotation_deg": [-90.0, 0.0, 0.0]
+      },
+      "geometry_ops": [
+        {
+          "op": "add",
+          "type": "loft_profiles",
+          "loft_axis": "Y",
+          "profiles": [
+            {
+              "offset_mm": -3.65,
+              "points_2d": [[0.0, -1.65], [1.05, -1.20], [1.50, 1.05], [0.0, 1.68], [-1.50, 1.05], [-1.05, -1.20]]
+            },
+            {
+              "offset_mm": -2.65,
+              "points_2d": [[0.0, -1.75], [1.55, -1.32], [2.30, 1.25], [0.0, 1.92], [-2.30, 1.25], [-1.55, -1.32]]
+            },
+            {
+              "offset_mm": -0.2,
+              "points_2d": [[0.0, -1.65], [1.85, -1.25], [2.75, 1.20], [0.0, 1.75], [-2.75, 1.20], [-1.85, -1.25]]
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [1.45, 0.14, 0.15],
+          "material_override": "ps_dark_grey",
+          "transform": { "location_mm": [0.0, -3.63, 0.25] }
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [1.22, 0.14, 0.15],
+          "material_override": "ps_dark_grey",
+          "transform": { "location_mm": [0.0, -3.63, -0.32] }
+        }
+      ],
+      "connectors": [
+        {
+          "id": "face_socket",
+          "kind": "socket",
+          "preset": "snap_socket_1_5mm",
+          "position_mm": [0.0, 0.0, 0.0],
+          "axis": [0.0, 1.0, 0.0],
+          "length_mm": 2.1,
+          "generate_geometry": false
+        },
+        {
+          "id": "gate_bottom",
+          "kind": "gate",
+          "preset": "side_gate_standard",
+          "position_mm": [-2.6, -0.8, 0.0],
+          "axis": [-1.0, 0.0, 0.0]
+        }
+      ]
+    },
+    {
+      "part_id": "B-20",
+      "display_name": "B-20 Rear Helmet Shell (Smooth Dome & Rear Red Camera)",
+      "sub_assembly": "head",
+      "runner_id": "B",
+      "material_ref": "ps_white",
+      "smooth_angle_deg": 44.0,
+      "runner_placement": {
+        "position_mm": [24.0, -10.0, 0.0],
+        "rotation_deg": [-90.0, 0.0, 0.0]
+      },
+      "geometry_ops": [
+        {
+          "op": "add",
+          "type": "loft_profiles",
+          "loft_axis": "Z",
+          "profile_subdiv": 2,
+          "axis_subdiv": 2,
+          "profiles": [
+            {
+              "z_mm": -5.6,
+              "points_2d": [
+                [-5.0, -3.3], [5.0, -3.3], [5.0, -0.6], [4.5, 1.7], [2.9, 3.0],
+                [0.0, 3.4], [-2.9, 3.0], [-4.5, 1.7], [-5.0, -0.6]
+              ]
+            },
+            {
+              "z_mm": -1.8,
+              "points_2d": [
+                [-5.65, -3.3], [5.65, -3.3], [5.65, -0.4], [5.1, 2.2], [3.5, 3.7],
+                [0.0, 4.2], [-3.5, 3.7], [-5.1, 2.2], [-5.65, -0.4]
+              ]
+            },
+            {
+              "z_mm": 1.6,
+              "points_2d": [
+                [-5.6, -3.3], [5.6, -3.3], [5.5, -0.3], [5.0, 2.3], [3.5, 3.8],
+                [0.0, 4.3], [-3.5, 3.8], [-5.0, 2.3], [-5.5, -0.3]
+              ]
+            },
+            {
+              "z_mm": 4.4,
+              "points_2d": [
+                [-4.5, -3.2], [4.5, -3.2], [4.4, -0.4], [3.9, 1.8], [2.6, 2.9],
+                [0.0, 3.3], [-2.6, 2.9], [-3.9, 1.8], [-4.4, -0.4]
+              ]
+            },
+            {
+              "z_mm": 6.4,
+              "points_2d": [
+                [-2.5, -2.9], [2.5, -2.9], [2.4, -0.5], [2.0, 1.0], [1.4, 1.7],
+                [0.0, 2.0], [-1.4, 1.7], [-2.0, 1.0], [-2.4, -0.5]
+              ]
+            },
+            {
+              "z_mm": 7.1,
+              "points_2d": [
+                [-1.3, -2.5], [1.3, -2.5], [1.2, -0.6], [1.0, 0.4], [0.65, 0.85],
+                [0.0, 1.0], [-0.65, 0.85], [-1.0, 0.4], [-1.2, -0.6]
+              ]
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "type": "loft_profiles",
+          "loft_axis": "Z",
+          "profiles": [
+            {
+              "z_mm": 4.0,
+              "points_2d": [[-1.65, -3.3], [1.65, -3.3], [1.65, 3.6], [-1.65, 3.6]]
+            },
+            {
+              "z_mm": 8.0,
+              "points_2d": [[-1.25, -3.3], [1.25, -3.3], [1.25, 2.5], [-1.25, 2.5]]
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [1.85, 0.45, 1.35],
+          "material_override": "ps_dark_grey",
+          "transform": { "location_mm": [0.0, 3.26, 5.85], "rotation_deg": [15.0, 0.0, 0.0] }
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [1.48, 0.40, 1.00],
+          "material_override": "foil_metallic_red",
+          "transform": { "location_mm": [0.0, 3.36, 5.88], "rotation_deg": [15.0, 0.0, 0.0] }
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [0.09, 0.25, 5.6],
+          "material_override": "ps_dark_grey",
+          "transform": { "location_mm": [0.0, 4.18, -1.3] }
+        },
+        {
+          "op": "subtract",
+          "type": "box",
+          "size_mm": [7.8, 4.8, 9.2],
+          "transform": { "location_mm": [0.0, -1.7, -1.6] }
+        }
+      ],
+      "connectors": [
+        {
+          "id": "core_socket",
+          "kind": "socket",
+          "preset": "snap_socket_2mm",
+          "position_mm": [0.0, 0.0, 0.0],
+          "axis": [0.0, -1.0, 0.0],
+          "length_mm": 2.5
+        },
+        {
+          "id": "gate_side",
+          "kind": "gate",
+          "preset": "side_gate_standard",
+          "position_mm": [5.6, -1.0, 0.0],
+          "axis": [1.0, 0.0, 0.0]
+        }
+      ]
+    },
+    {
+      "part_id": "B-19",
+      "display_name": "B-19 Front Helmet Shell (Smooth Dome, Brow, Vulcans & 3-Slot Cheek Vents)",
+      "sub_assembly": "head",
+      "runner_id": "B",
+      "material_ref": "ps_white",
+      "smooth_angle_deg": 42.0,
+      "runner_placement": {
+        "position_mm": [-22.0, 12.0, 0.0],
+        "rotation_deg": [-90.0, 0.0, 0.0]
+      },
+      "geometry_ops": [
+        {
+          "op": "add",
+          "type": "loft_profiles",
+          "loft_axis": "Z",
+          "profile_subdiv": 2,
+          "axis_subdiv": 2,
+          "profiles": [
+            {
+              "z_mm": -1.6,
+              "points_2d": [
+                [-5.6, 2.5], [-5.5, -0.3], [-4.5, -2.5], [-2.3, -3.7], [0.0, -4.15],
+                [2.3, -3.7], [4.5, -2.5], [5.5, -0.3], [5.6, 2.5]
+              ]
+            },
+            {
+              "z_mm": 0.6,
+              "points_2d": [
+                [-5.45, 2.5], [-5.35, -0.2], [-4.2, -2.3], [-2.15, -3.5], [0.0, -3.95],
+                [2.15, -3.5], [4.2, -2.3], [5.35, -0.2], [5.45, 2.5]
+              ]
+            },
+            {
+              "z_mm": 2.7,
+              "points_2d": [
+                [-4.4, 2.4], [-4.2, -0.3], [-3.3, -1.9], [-1.7, -2.8], [0.0, -3.15],
+                [1.7, -2.8], [3.3, -1.9], [4.2, -0.3], [4.4, 2.4]
+              ]
+            },
+            {
+              "z_mm": 4.3,
+              "points_2d": [
+                [-2.6, 2.2], [-2.4, -0.2], [-1.9, -1.2], [-0.95, -1.7], [0.0, -1.9],
+                [0.95, -1.7], [1.9, -1.2], [2.4, -0.2], [2.6, 2.2]
+              ]
+            },
+            {
+              "z_mm": 4.9,
+              "points_2d": [
+                [-1.3, 1.9], [-1.2, 0.0], [-0.85, -0.6], [-0.45, -0.9], [0.0, -1.0],
+                [0.45, -0.9], [0.85, -0.6], [1.2, 0.0], [1.3, 1.9]
+              ]
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "type": "extrude_polygon",
+          "points_2d": [[0.0, -2.02], [3.45, -1.35], [3.55, -0.78], [0.0, -1.40]],
+          "depth_mm": 1.65,
+          "plane": "XZ",
+          "mirror_x": true,
+          "transform": { "location_mm": [0.0, -3.50, 0.0] }
+        },
+        {
+          "op": "add",
+          "type": "loft_profiles",
+          "loft_axis": "Z",
+          "mirror_x": true,
+          "profiles": [
+            {
+              "z_mm": -7.8,
+              "points_2d": [[2.65, -2.3], [4.45, -1.85], [5.35, 0.7], [5.35, 2.5], [3.2, 2.5], [2.95, -0.2]]
+            },
+            {
+              "z_mm": -4.4,
+              "points_2d": [[3.05, -2.35], [4.85, -1.65], [5.65, 0.7], [5.60, 2.5], [3.5, 2.5], [3.35, -0.3]]
+            },
+            {
+              "z_mm": -1.4,
+              "points_2d": [[3.35, -2.1], [5.20, -1.1], [5.60, 0.9], [5.60, 2.5], [3.7, 2.5], [3.65, -0.2]]
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [0.95, 0.25, 0.24],
+          "material_override": "ps_dark_grey",
+          "mirror_x": true,
+          "transform": { "location_mm": [3.85, -2.18, -3.8], "rotation_deg": [0.0, 0.0, -12.0] }
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [0.95, 0.25, 0.24],
+          "material_override": "ps_dark_grey",
+          "mirror_x": true,
+          "transform": { "location_mm": [3.75, -2.22, -4.9], "rotation_deg": [0.0, 0.0, -12.0] }
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [0.95, 0.25, 0.24],
+          "material_override": "ps_dark_grey",
+          "mirror_x": true,
+          "transform": { "location_mm": [3.65, -2.26, -6.0], "rotation_deg": [0.0, 0.0, -12.0] }
+        },
+        {
+          "op": "add",
+          "type": "loft_profiles",
+          "loft_axis": "Z",
+          "mirror_x": true,
+          "profiles": [
+            {
+              "z_mm": -6.7,
+              "points_2d": [[5.2, -0.1], [6.15, 0.2], [6.15, 2.0], [5.2, 2.3]]
+            },
+            {
+              "z_mm": -2.0,
+              "points_2d": [[5.3, 0.0], [6.25, 0.3], [6.25, 2.1], [5.3, 2.3]]
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [0.18, 1.65, 0.28],
+          "material_override": "ps_dark_grey",
+          "mirror_x": true,
+          "transform": { "location_mm": [6.22, 1.15, -3.3] }
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [0.18, 1.65, 0.28],
+          "material_override": "ps_dark_grey",
+          "mirror_x": true,
+          "transform": { "location_mm": [6.22, 1.15, -5.2] }
+        },
+        {
+          "op": "add",
+          "type": "cylinder",
+          "radius_mm": 0.54,
+          "depth_mm": 1.35,
+          "segments": 20,
+          "material_override": "ps_dark_grey",
+          "mirror_x": true,
+          "transform": {
+            "location_mm": [2.42, -2.95, 0.90],
+            "rotation_deg": [84.0, 0.0, -18.0]
+          }
+        },
+        {
+          "op": "add",
+          "type": "cylinder",
+          "radius_mm": 0.32,
+          "depth_mm": 1.50,
+          "segments": 16,
+          "material_override": "ps_sensor_black",
+          "mirror_x": true,
+          "transform": {
+            "location_mm": [2.42, -3.02, 0.90],
+            "rotation_deg": [84.0, 0.0, -18.0]
+          }
+        },
+        {
+          "op": "add",
+          "type": "loft_profiles",
+          "loft_axis": "Z",
+          "profiles": [
+            {
+              "z_mm": 2.0,
+              "points_2d": [[-1.65, -2.4], [1.65, -2.4], [1.65, 2.5], [-1.65, 2.5]]
+            },
+            {
+              "z_mm": 5.8,
+              "points_2d": [[-1.25, -1.7], [1.25, -1.7], [1.25, 2.5], [-1.25, 2.5]]
+            }
+          ]
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [1.80, 0.32, 1.35],
+          "material_override": "ps_dark_grey",
+          "transform": { "location_mm": [0.0, -1.96, 4.35], "rotation_deg": [-15.0, 0.0, 0.0] }
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [1.46, 0.32, 1.02],
+          "material_override": "foil_metallic_red",
+          "transform": { "location_mm": [0.0, -2.02, 4.38], "rotation_deg": [-15.0, 0.0, 0.0] }
+        }
+      ],
+      "connectors": [
+        {
+          "id": "core_socket",
+          "kind": "socket",
+          "preset": "snap_socket_2mm",
+          "position_mm": [0.0, 0.0, 0.0],
+          "axis": [0.0, 1.0, 0.0],
+          "length_mm": 2.3,
+          "generate_geometry": false
+        },
+        {
+          "id": "vfin_slot",
+          "kind": "slot",
+          "preset": "slot_receiver_small",
+          "position_mm": [0.0, -3.72, 0.05],
+          "axis": [0.0, -1.0, 0.0],
+          "length_mm": 1.6,
+          "generate_geometry": false
+        },
+        {
+          "id": "gate_side",
+          "kind": "gate",
+          "preset": "side_gate_standard",
+          "position_mm": [-5.6, 1.0, 0.0],
+          "axis": [-1.0, 0.0, 0.0]
+        }
+      ]
+    },
+    {
+      "part_id": "B-21",
+      "display_name": "B-21 Sharp Swept V-Fin Blade Antenna",
+      "sub_assembly": "head",
+      "runner_id": "B",
+      "material_ref": "ps_white",
+      "smooth_angle_deg": 24.0,
+      "runner_placement": {
+        "position_mm": [18.0, 17.0, 0.0],
+        "rotation_deg": [-90.0, 0.0, 0.0]
+      },
+      "geometry_ops": [
+        {
+          "op": "add",
+          "type": "tapered_blade",
+          "blade_spine": [
+            [0.0, -0.60, 0.0],
+            [2.1, -0.30, 1.40],
+            [6.2, 0.55, 4.20],
+            [9.9, 1.45, 6.75]
+          ],
+          "root_width_mm": 1.48,
+          "tip_width_mm": 0.14,
+          "root_thickness_mm": 0.92,
+          "tip_thickness_mm": 0.14,
+          "cross_section": "hex",
+          "mirror_x": true
+        },
+        {
+          "op": "add",
+          "type": "box",
+          "size_mm": [2.1, 1.35, 1.9],
+          "bevel_mm": 0.14,
+          "transform": { "location_mm": [0.0, -0.52, 0.25] }
+        }
+      ],
+      "connectors": [
+        {
+          "id": "vfin_tab",
+          "kind": "tab",
+          "preset": "slot_tab_small",
+          "position_mm": [0.0, 0.0, 0.0],
+          "axis": [0.0, 1.0, 0.0],
+          "length_mm": 1.5
+        },
+        {
+          "id": "crest_peg",
+          "kind": "peg",
+          "preset": "snap_peg_1_5mm",
+          "position_mm": [0.0, -1.20, 0.35],
+          "axis": [0.0, -1.0, 0.0],
+          "diameter_mm": 1.1,
+          "length_mm": 1.1
+        },
+        {
+          "id": "gate_center",
+          "kind": "gate",
+          "preset": "side_gate_standard",
+          "position_mm": [6.2, 0.55, 4.20],
+          "axis": [0.6, 0.0, 0.8]
+        }
+      ]
+    },
+    {
+      "part_id": "A-2",
+      "display_name": "A-2 Faceted Red Forehead Crest Jewel",
+      "sub_assembly": "head",
+      "runner_id": "A",
+      "material_ref": "ps_red",
+      "smooth_angle_deg": 24.0,
+      "runner_placement": {
+        "position_mm": [2.0, 11.0, 0.0],
+        "rotation_deg": [-90.0, 0.0, 0.0]
+      },
+      "geometry_ops": [
+        {
+          "op": "add",
+          "type": "loft_profiles",
+          "loft_axis": "Y",
+          "profiles": [
+            {
+              "offset_mm": -1.30,
+              "points_2d": [[0.0, -1.70], [0.82, -0.35], [0.68, 1.50], [-0.68, 1.50], [-0.82, -0.35]]
+            },
+            {
+              "offset_mm": -0.72,
+              "points_2d": [[0.0, -1.88], [1.24, -0.28], [1.02, 1.72], [-1.02, 1.72], [-1.24, -0.28]]
+            },
+            {
+              "offset_mm": 0.0,
+              "points_2d": [[0.0, -1.72], [1.18, -0.25], [0.98, 1.62], [-0.98, 1.62], [-1.18, -0.25]]
+            }
+          ],
+          "transform": {
+            "location_mm": [0.0, 0.0, 0.25],
+            "rotation_deg": [-15.0, 0.0, 0.0]
+          }
+        }
+      ],
+      "connectors": [
+        {
+          "id": "crest_socket",
+          "kind": "socket",
+          "preset": "snap_socket_1_5mm",
+          "position_mm": [0.0, 0.0, 0.0],
+          "axis": [0.0, 1.0, 0.0],
+          "diameter_mm": 1.1,
+          "length_mm": 1.1,
+          "generate_geometry": false
+        },
+        {
+          "id": "gate_top",
+          "kind": "gate",
+          "preset": "side_gate_standard",
+          "position_mm": [0.0, -0.5, 1.9],
+          "axis": [0.0, 0.0, 1.0]
+        }
+      ]
+    }
+  ],
+  "assembly_steps": [
+    {
+      "step_index": 1,
+      "manual_ref": "Step 1/2 - Neck Ball Joint",
+      "title": "Mount Red Head Core onto PC-1 Neck Ball Joint",
+      "child_part_id": "A-3",
+      "parent_part_id": "PC-1",
+      "child_connector_id": "neck_socket",
+      "parent_connector_id": "neck_ball_top",
+      "insertion_distance_mm": 9.0,
+      "exploded_offset_mm": [0.0, 0.0, 7.0],
+      "joint_type": "ball",
+      "joint_name": "neck",
+      "joint_limits_deg": {
+        "x_min": -22.0,
+        "x_max": 24.0,
+        "y_min": -16.0,
+        "y_max": 16.0,
+        "z_min": -55.0,
+        "z_max": 55.0
+      },
+      "camera_angle_deg": [-26.0, 12.0]
+    },
+    {
+      "step_index": 2,
+      "manual_ref": "Step 2 - Head (1)",
+      "title": "Attach Clear Yellow Dual-Eye Visor to Head Core",
+      "child_part_id": "A-1",
+      "parent_part_id": "A-3",
+      "child_connector_id": "visor_socket",
+      "parent_connector_id": "visor_peg",
+      "insertion_distance_mm": 11.0,
+      "exploded_offset_mm": [0.0, -10.0, 0.0],
+      "joint_type": "fixed",
+      "camera_angle_deg": [-24.0, 10.0]
+    },
+    {
+      "step_index": 3,
+      "manual_ref": "Step 2 - Head (2)",
+      "title": "Snap Faceplate Mask onto Lower Head Core",
+      "child_part_id": "B-25",
+      "parent_part_id": "A-3",
+      "child_connector_id": "face_socket",
+      "parent_connector_id": "face_peg",
+      "insertion_distance_mm": 12.0,
+      "exploded_offset_mm": [0.0, -13.0, -2.0],
+      "joint_type": "fixed",
+      "camera_angle_deg": [-20.0, 8.0]
+    },
+    {
+      "step_index": 4,
+      "manual_ref": "Step 2 - Head (3)",
+      "title": "Slide Rear Helmet Shell over Head Core",
+      "child_part_id": "B-20",
+      "parent_part_id": "A-3",
+      "child_connector_id": "core_socket",
+      "parent_connector_id": "rear_helmet_peg",
+      "insertion_distance_mm": 14.0,
+      "exploded_offset_mm": [0.0, 15.0, 0.0],
+      "joint_type": "fixed",
+      "camera_angle_deg": [-52.0, 16.0]
+    },
+    {
+      "step_index": 5,
+      "manual_ref": "Step 2 - Head (4)",
+      "title": "Lock Front Helmet Shell (Vulcans & Cheek Guards)",
+      "child_part_id": "B-19",
+      "parent_part_id": "A-3",
+      "child_connector_id": "core_socket",
+      "parent_connector_id": "front_helmet_peg",
+      "insertion_distance_mm": 15.0,
+      "exploded_offset_mm": [0.0, -17.0, 3.0],
+      "joint_type": "fixed",
+      "camera_angle_deg": [-26.0, 14.0]
+    },
+    {
+      "step_index": 6,
+      "manual_ref": "Step 2 - Head (5)",
+      "title": "Insert Sharp V-Fin Blade Antenna into Forehead Slot",
+      "child_part_id": "B-21",
+      "parent_part_id": "B-19",
+      "child_connector_id": "vfin_tab",
+      "parent_connector_id": "vfin_slot",
+      "insertion_distance_mm": 13.0,
+      "exploded_offset_mm": [0.0, -11.0, 3.0],
+      "joint_type": "fixed",
+      "camera_angle_deg": [-18.0, 14.0]
+    },
+    {
+      "step_index": 7,
+      "manual_ref": "Step 2 - Head (6)",
+      "title": "Snap Red Forehead Crest Jewel to Lock V-Fin",
+      "child_part_id": "A-2",
+      "parent_part_id": "B-21",
+      "child_connector_id": "crest_socket",
+      "parent_connector_id": "crest_peg",
+      "insertion_distance_mm": 10.0,
+      "exploded_offset_mm": [0.0, -9.0, 1.5],
+      "joint_type": "fixed",
+      "camera_angle_deg": [-16.0, 14.0]
+    }
+  ]
+}

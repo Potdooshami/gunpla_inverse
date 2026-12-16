@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+dist/
+build/
+
+# Dalong.net raw scraped cache & CV intermediate plates (do not redistribute third-party scans)
+data/raw/
+data/processed/
+
+# Generated Blender / Web / Video outputs
+outputs/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.blend1
+*.blend2
