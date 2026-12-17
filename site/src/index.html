@@ -12,7 +12,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="alternate" hreflang="ko" href="/" />
   <link rel="alternate" hreflang="en" href="/en/" />
-  <link rel="stylesheet" href="/style.css?v=17" />
+  <link rel="stylesheet" href="/style.css?v=19" />
   <script type="importmap">
     {
       "imports": {
@@ -38,14 +38,19 @@
     </nav>
   </header>
 
+  <div class="kit-bar">
+    <span class="kit-bar-label">KITS</span>
+    <div id="kit-switcher" class="kit-switcher"></div>
+  </div>
+
   <section id="studio" class="studio-grid">
     <div class="viewport-wrap">
       <canvas id="webgl-canvas"></canvas>
       <div class="vp-overlay-top">
         <div class="kit-pill">
-          <div class="grade">HGUC #191 · 1/144</div>
-          <h1 data-i18n="kit_name">RX-78-2 건담 [리바이브]</h1>
-          <div class="meta" data-i18n="kit_meta">1/144 스케일 · 141개 1:1 부품 · 5개 런너 · 14관절 리깅</div>
+          <div id="kit-grade-badge" class="grade">HGUC #191 · 1/144</div>
+          <h1 id="kit-title-h1" data-i18n="kit_name">RX-78-2 건담 [리바이브]</h1>
+          <div id="kit-meta-sub" class="meta" data-i18n="kit_meta">1/144 스케일 · 141개 1:1 부품 · 5개 런너 · 14관절 리깅</div>
         </div>
         <div class="vp-actions">
           <button id="btn-share" class="btn-float primary">🔗 <span data-i18n="btn_share">도색 링크 공유</span></button>
@@ -133,7 +138,7 @@
         <p data-i18n="sec_runners_s">블렌더 0° 순수 직교 투영으로 검증한 5개 전체 런너(A, B, C, PC-002, SB-13)를 확인하세요.</p>
       </div>
     </div>
-    <div class="runner-tabs">
+    <div id="runner-tabs" class="runner-tabs">
       <button class="rtab active" data-runner="A">Runner A (18)</button>
       <button class="rtab" data-runner="B">Runner B (53)</button>
       <button class="rtab" data-runner="C">Runner C (51)</button>
@@ -148,9 +153,9 @@
           <button class="rv-btn" data-rview="real" data-i18n="rview_real">이미지</button>
         </div>
         <div class="runner-img-wrap">
-          <img id="runner-img-3d" class="runner-layer" src="/assets/hg/h191/runners/runner_A.webp" alt="HGUC #191 Runner 3D Orthographic" />
-          <img id="runner-img-manual" class="runner-layer overlay" src="/assets/hg/h191/refs/manual_A.webp" alt="HGUC #191 Runner Manual CAD" />
-          <img id="runner-img-real" class="runner-layer overlay" src="/assets/hg/h191/refs/real_A.webp" alt="HGUC #191 Runner Real Photo" />
+          <img id="runner-img-3d" class="runner-layer" src="/assets/hg/h191/runners/runner_A.webp" alt="Runner 3D Orthographic" />
+          <img id="runner-img-manual" class="runner-layer overlay" alt="Runner Manual CAD" />
+          <img id="runner-img-real" class="runner-layer overlay" alt="Runner Real Photo" />
           <div id="runner-hotspots"></div>
         </div>
       </div>
@@ -204,7 +209,7 @@
         <p data-i18n="sec_poses_s">14개 강체 관절 리깅과 스튜디오 호리존으로 촬영한 6종 액션 컷.</p>
       </div>
     </div>
-    <div class="pose-grid">
+    <div id="pose-gallery-grid" class="pose-grid">
       <div class="pose-card"><img src="/assets/hg/h191/poses/01_last_shooting.webp" alt="Last Shooting" loading="lazy" /><div class="cap">1. Last Shooting</div></div>
       <div class="pose-card"><img src="/assets/hg/h191/poses/02_aerial_rifle_fire.webp" alt="Aerial Rifle Fire" loading="lazy" /><div class="cap">2. Aerial Beam Rifle Fire</div></div>
       <div class="pose-card"><img src="/assets/hg/h191/poses/03_two_hand_snipe.webp" alt="Precision Rifle Aim" loading="lazy" /><div class="cap">3. Precision Rifle Aim</div></div>
@@ -236,6 +241,6 @@
 
   <div id="manual-lightbox" class="manual-lightbox"><img id="manual-lightbox-img" src="" alt="Manual Zoom" /></div>
   <div id="toast" class="toast"></div>
-  <script type="module" src="/app.js?v=17"></script>
+  <script type="module" src="/app.js?v=19"></script>
 </body>
 </html>

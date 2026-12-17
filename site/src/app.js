@@ -109,7 +109,7 @@ const I18N = {
 // =========================================================================
 // 2. Color Presets & Real Mr. Color Paint Matcher
 // =========================================================================
-const COLOR_ZONES = [
+let COLOR_ZONES = [
   { key: "MAT_ps_white", short: "w", ko: "화이트 장갑", en: "White Armor", def: "#F1F2EE" },
   { key: "MAT_ps_blue", short: "b", ko: "블루 흉부", en: "Blue Chest", def: "#214FA1" },
   { key: "MAT_ps_red", short: "r", ko: "레드 파츠", en: "Red Trim", def: "#C9242B" },
@@ -118,7 +118,7 @@ const COLOR_ZONES = [
   { key: "MAT_clear_yellow", short: "e", ko: "듀얼 아이", en: "Dual Eyes", def: "#F7D928" },
 ];
 
-const PAINT_PRESETS = [
+let PAINT_PRESETS = [
   { id: "original", ko: "오리지널 (RX-78)", en: "Original RX-78", c: { w: "#F1F2EE", b: "#214FA1", r: "#C9242B", y: "#EAB924", g: "#3C3F46", e: "#F7D928" }, rough: 0.32, metal: 0.05 },
   { id: "g3", ko: "G-3 건담", en: "G-3 Gundam", c: { w: "#B9C0C8", b: "#47556B", r: "#6E7684", y: "#D4CFC2", g: "#3A3E45", e: "#F5D033" }, rough: 0.45, metal: 0.08 },
   { id: "casval", ko: "샤아 전용 (카스발)", en: "Casval Custom", c: { w: "#D85358", b: "#7A161E", r: "#3B171D", y: "#E8B931", g: "#2E3138", e: "#58F287" }, rough: 0.28, metal: 0.12 },
@@ -275,6 +275,10 @@ const MAJOR_STEPS = [
 // 4. App State & Three.js Scene Setup
 // =========================================================================
 let lang = document.documentElement.lang === "en" ? "en" : "ko";
+let kitCatalog = [];
+let activeKitId = new URLSearchParams(window.location.search).get("kit") || "hg/h191";
+let activeKitBase = `/assets/${activeKitId}`;
+let activeKitMeta = null;
 const state = {
   colors: Object.fromEntries(COLOR_ZONES.map(z => [z.short, z.def])),
   roughness: 0.32,
@@ -370,7 +374,7 @@ function loadRefImg(rid, kind, onReady) {
   }
   const img = new Image();
   img.onload = () => onReady(img);
-  img.src = `/assets/hg/h191/refs/${kind}_${rid}.webp`;
+  img.src = `${activeKitBase}/refs/${kind}_${rid}.webp`;
   refImgCache.set(key, img);
 }
 
@@ -498,34 +502,77 @@ function updateFloatingPartTags() {
   }
 }
 
-// Load exact Bandai manual sub-steps & runner part metadata
-fetch("/assets/hg/h191/manual_steps.json")
-  .then(r => r.ok ? r.json() : null)
-  .then(d => {
-    if (d && Array.isArray(d.beats)) {
-      manualData = d;
-      if (d.has_refs === false) {
-        document.querySelector(".runner-view-toggle")?.style.setProperty("display", "none");
-        document.querySelector(".part-mode-bar")?.style.setProperty("display", "none");
-        const im = document.getElementById("runner-img-manual");
-        const ir = document.getElementById("runner-img-real");
-        if (im) im.remove();
-        if (ir) ir.remove();
-      }
-      updateManualCalloutUI();
-    }
-  })
-  .catch(() => {});
+// Kit metadata & GLB loader (populated dynamically via loadKit())
+function bindRunnerTabClicks() {
+  document.querySelectorAll(".rtab").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll(".rtab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeRunnerId = btn.dataset.runner;
+      updateRunnerMainImage();
+      renderRunnerHotspots(activeRunnerId);
+    };
+  });
+}
 
-fetch("/assets/hg/h191/runner_parts.json")
-  .then(r => r.ok ? r.json() : null)
-  .then(d => {
-    if (d) {
-      runnerPartsData = d;
-      if (rootModel && runnerHotspotBoxes.size === 0) computeRunnerHotspotsAndInit();
-    }
-  })
-  .catch(() => {});
+function renderKitMetaUI(kit) {
+  if (!kit) return;
+  const gEl = document.getElementById("kit-grade-badge");
+  const tEl = document.getElementById("kit-title-h1");
+  const mEl = document.getElementById("kit-meta-sub");
+  if (gEl) gEl.textContent = `${kit.code} · 1/144`;
+  if (tEl) tEl.textContent = lang === "en" ? kit.name_en : kit.name_ko;
+  if (mEl) mEl.textContent = lang === "en" ? kit.subtitle_en : kit.subtitle_ko;
+
+  // Dynamic Runner Tabs
+  const rtWrap = document.getElementById("runner-tabs");
+  if (rtWrap && Array.isArray(kit.runners) && kit.runners.length > 0) {
+    rtWrap.innerHTML = "";
+    kit.runners.forEach((r, idx) => {
+      const b = document.createElement("button");
+      b.className = "rtab" + (idx === 0 ? " active" : "");
+      b.dataset.runner = r.id;
+      b.textContent = `Runner ${r.id} (${r.count})`;
+      rtWrap.appendChild(b);
+    });
+    activeRunnerId = kit.runners[0].id;
+    bindRunnerTabClicks();
+    updateRunnerMainImage();
+  }
+
+  // Dynamic Pose Gallery
+  const pGrid = document.getElementById("pose-gallery-grid");
+  if (pGrid && Array.isArray(kit.poses) && kit.poses.length > 0) {
+    pGrid.innerHTML = "";
+    kit.poses.forEach((p, idx) => {
+      const card = document.createElement("div");
+      card.className = "pose-card";
+      card.innerHTML = `<img src="${p.url}" alt="${p.label}" loading="lazy" /><div class="cap">${idx + 1}. ${p.label}</div>`;
+      pGrid.appendChild(card);
+    });
+  }
+
+  // Toggle Video Section per kit
+  const vSec = document.getElementById("video");
+  if (vSec) vSec.style.display = kit.has_video ? "" : "none";
+}
+
+function buildKitSwitcherUI() {
+  const sw = document.getElementById("kit-switcher");
+  if (!sw || kitCatalog.length === 0) return;
+  sw.innerHTML = "";
+  for (const k of kitCatalog) {
+    const b = document.createElement("button");
+    b.className = "kit-chip" + (k.id === activeKitId ? " active" : "");
+    b.dataset.kit = k.id;
+    b.innerHTML = `<span class="kcode">${k.code}</span><span>${lang === "en" ? k.short_en : k.short_ko}</span>`;
+    b.onclick = () => {
+      if (k.id === activeKitId) return;
+      loadKit(k.id, false);
+    };
+    sw.appendChild(b);
+  }
+}
 
 // Dedicated Lightweight 3D Part Preview Studio (for Runner Hover!)
 const pCanvas = document.getElementById("part-preview-canvas");
@@ -614,8 +661,8 @@ function computeRunnerHotspotsAndInit() {
   rootModel.updateMatrixWorld(true);
 
   for (const [rid, rmeta] of Object.entries(runnerPartsData)) {
-    const [fw, fh] = rmeta.frame_size_mm;
-    const [ox, oy] = rmeta.origin_offset_mm;
+    const [fw, fh] = rmeta.frame_size_mm || [rmeta.frame_w_mm || 170, rmeta.frame_h_mm || 130];
+    const [ox, oy] = rmeta.origin_offset_mm || rmeta.origin_mm || [0, 0];
     const visW = fw * 1.04;
     const visH = fh * 1.04;
     const items = [];
@@ -871,89 +918,212 @@ function setManualFrame(frame) {
   if (lb) lb.textContent = `${Math.round(state.frame)} / 600`;
 }
 
-// Load HGUC #191 GLB
+// Multi-Kit GLB & Metadata Loader
 const loader = new GLTFLoader();
-loader.load(
-  "/assets/hg/h191/full.glb",
-  (gltf) => {
-    rootModel = gltf.scene;
-    scene.add(rootModel);
+let loadToken = 0;
 
-    // Collect materials, runners, part nodes, and 14-joint bones
-    rootModel.traverse((obj) => {
-      if (obj.name && obj.name.startsWith("RUNNER_")) runnerNodes.push(obj);
-      if (obj.name && obj.name.startsWith("PART_")) partNodesByName.set(obj.name, obj);
-      if (obj.isMesh && obj.material) {
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        mats.forEach(m => { if (m && m.name) materialsByName.set(m.name, m); });
-      }
-      if (obj.isBone && obj.name && obj.name.startsWith("JNT_full_")) {
-        const short = obj.name.replace("JNT_full_", "");
-        bonesByShort.set(short, obj);
-      }
-    });
+function loadKit(kitId, isInitial = false) {
+  const myToken = ++loadToken;
+  const kit = kitCatalog.find(k => k.id === kitId) || kitCatalog[0] || null;
+  activeKitId = kit ? kit.id : kitId;
+  activeKitBase = kit ? kit.base_url : `/assets/${activeKitId}`;
+  activeKitMeta = kit;
 
-    if (gltf.animations && gltf.animations.length > 0) {
-      mixer = new THREE.AnimationMixer(rootModel);
-      totalDuration = Math.max(...gltf.animations.map(c => c.duration || 0), 20.0);
-      allActions = gltf.animations.map(clip => {
-        const act = mixer.clipAction(clip);
-        act.play();
-        act.paused = true;
-        return act;
-      });
-      // Jump ALL 126+ object & rig clips cleanly to assembled rest frame 540!
-      seekAllActions((540 / 600) * totalDuration);
-    }
-
-    // Record true rest bone quaternions at assembled frame 540
-    for (const [short, bone] of bonesByShort.entries()) {
-      restBoneQuats.set(short, bone.quaternion.clone());
-      targetBoneQuats.set(short, bone.quaternion.clone());
-    }
-
-    // Hide runners & runner-only optional parts in default Paint/Pose mode & frame camera ONLY on assembled Gundam!
-    runnerNodes.forEach(n => { n.visible = false; });
-    rootModel.updateMatrixWorld(true);
-    const box = new THREE.Box3();
-    rootModel.traverse((obj) => {
-      if (!obj.isMesh) return;
-      let p = obj;
-      while (p) {
-        if (p.visible === false || (p.name && p.name.startsWith("RUNNER_"))) return;
-        p = p.parent;
-      }
-      if (obj.scale.x < 0.05) return;
-      box.expandByObject(obj);
-    });
-    if (box.isEmpty()) box.setFromObject(rootModel);
-    const center = box.getCenter(new THREE.Vector3());
-    const size = box.getSize(new THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z, 10.0);
-    floorMesh.position.set(center.x, box.min.y - 0.5, center.z);
-    floorMesh.scale.setScalar(Math.max(0.01, maxDim / 120.0));
-    camera.near = Math.max(0.01, maxDim * 0.005);
-    camera.far = Math.max(2000, maxDim * 40.0);
-    camera.updateProjectionMatrix();
-    controls.target.copy(center);
-    camera.position.set(center.x - maxDim * 0.72, center.y + maxDim * 0.15, center.z + maxDim * 1.95);
-    controls.update();
-
-    applyColorsAndFinish();
-    setPose(state.poseId);
-    if (runnerPartsData) computeRunnerHotspotsAndInit();
-    document.getElementById("vp-loader")?.classList.add("hidden");
-  },
-  (xhr) => {
-    const el = document.getElementById("load-pct");
-    if (el && xhr.total) el.textContent = `${Math.round((xhr.loaded / xhr.total) * 100)}%`;
-  },
-  (err) => {
-    console.error("GLB Load Error:", err);
-    const el = document.getElementById("load-pct");
-    if (el) el.textContent = "Load Error";
+  // Update URL ?kit= cleanly without reload
+  if (!isInitial) {
+    const u = new URL(window.location.href);
+    u.searchParams.set("kit", activeKitId);
+    u.searchParams.delete("c");
+    window.history.replaceState({}, "", u.toString());
   }
-);
+
+  // Highlight active kit chip
+  document.querySelectorAll(".kit-chip").forEach(b => b.classList.toggle("active", b.dataset.kit === activeKitId));
+
+  // Switch back to Paint tab cleanly if switching kits
+  if (!isInitial && state.mode === "manual") {
+    document.querySelector('.tab-btn[data-tab="paint"]')?.click();
+  }
+
+  // Apply kit-specific Color Zones & Paint Presets
+  if (kit && Array.isArray(kit.color_zones) && kit.color_zones.length > 0) {
+    COLOR_ZONES = kit.color_zones;
+    PAINT_PRESETS = kit.paint_presets || PAINT_PRESETS;
+    const prevColors = { ...state.colors };
+    state.colors = Object.fromEntries(COLOR_ZONES.map(z => [z.short, z.def]));
+    if (isInitial) {
+      for (const z of COLOR_ZONES) {
+        if (prevColors[z.short]) state.colors[z.short] = prevColors[z.short];
+      }
+    } else {
+      state.roughness = (PAINT_PRESETS[0] && PAINT_PRESETS[0].rough) || 0.30;
+      state.metalness = (PAINT_PRESETS[0] && PAINT_PRESETS[0].metal) || 0.05;
+      state.poseId = "katoki";
+    }
+    openPaletteZone = null;
+    buildPaintUI();
+  }
+  renderKitMetaUI(kit);
+
+  // Show loader & clear previous model
+  const loaderEl = document.getElementById("vp-loader");
+  const pctEl = document.getElementById("load-pct");
+  if (loaderEl) loaderEl.classList.remove("hidden");
+  if (pctEl) pctEl.textContent = "0%";
+
+  if (rootModel) {
+    scene.remove(rootModel);
+    rootModel = null;
+  }
+  if (mixer) { mixer.stopAllAction(); mixer = null; }
+  allActions = [];
+  runnerNodes.length = 0;
+  partNodesByName.clear();
+  materialsByName.clear();
+  bonesByShort.clear();
+  restBoneQuats.clear();
+  targetBoneQuats.clear();
+  runnerHotspotBoxes.clear();
+  refImgCache.clear();
+  runnerPartsData = null;
+  manualData = { part_sub_map: {}, beats: [] };
+  state.beatIndex = 0;
+  state.playing = false;
+  state.stepTargetFrame = null;
+  activeVisibleSubs = null;
+  clearIncomingPartLabels();
+
+  // Fetch kit manual steps + runner parts metadata
+  fetch(`${activeKitBase}/manual_steps.json`)
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if (myToken !== loadToken || !d || !Array.isArray(d.beats)) return;
+      manualData = d;
+      const showRefs = d.has_refs !== false;
+      const rv = document.querySelector(".runner-view-toggle");
+      const pm = document.querySelector(".part-mode-bar");
+      if (rv) rv.style.display = showRefs ? "" : "none";
+      if (pm) pm.style.display = showRefs ? "" : "none";
+      const im = document.getElementById("runner-img-manual");
+      const ir = document.getElementById("runner-img-real");
+      if (!showRefs) {
+        if (im) im.style.display = "none";
+        if (ir) ir.style.display = "none";
+      } else {
+        if (im) im.style.display = "";
+        if (ir) ir.style.display = "";
+      }
+      updateManualCalloutUI();
+    })
+    .catch(() => {});
+
+  fetch(`${activeKitBase}/runner_parts.json`)
+    .then(r => r.ok ? r.json() : null)
+    .then(d => {
+      if (myToken !== loadToken || !d) return;
+      runnerPartsData = d;
+      if (rootModel && runnerHotspotBoxes.size === 0) computeRunnerHotspotsAndInit();
+    })
+    .catch(() => {});
+
+  loader.load(
+    `${activeKitBase}/full.glb`,
+    (gltf) => {
+      if (myToken !== loadToken) return;
+      rootModel = gltf.scene;
+      scene.add(rootModel);
+
+      // Collect materials, runners, part nodes, and 14-joint bones
+      rootModel.traverse((obj) => {
+        if (obj.name && obj.name.startsWith("RUNNER_")) runnerNodes.push(obj);
+        if (obj.name && obj.name.startsWith("PART_")) partNodesByName.set(obj.name, obj);
+        if (obj.isMesh && obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach(m => { if (m && m.name) materialsByName.set(m.name, m); });
+        }
+        if (obj.isBone && obj.name && obj.name.startsWith("JNT_full_")) {
+          const short = obj.name.replace("JNT_full_", "");
+          bonesByShort.set(short, obj);
+        }
+      });
+
+      if (gltf.animations && gltf.animations.length > 0) {
+        mixer = new THREE.AnimationMixer(rootModel);
+        totalDuration = Math.max(...gltf.animations.map(c => c.duration || 0), 20.0);
+        allActions = gltf.animations.map(clip => {
+          const act = mixer.clipAction(clip);
+          act.play();
+          act.paused = true;
+          return act;
+        });
+        // Jump ALL object & rig clips cleanly to assembled rest frame 540!
+        seekAllActions((540 / 600) * totalDuration);
+      }
+
+      // Record true rest bone quaternions at assembled frame 540
+      for (const [short, bone] of bonesByShort.entries()) {
+        restBoneQuats.set(short, bone.quaternion.clone());
+        targetBoneQuats.set(short, bone.quaternion.clone());
+      }
+
+      // Hide runners & frame camera ONLY on assembled Gundam!
+      runnerNodes.forEach(n => { n.visible = false; });
+      rootModel.updateMatrixWorld(true);
+      const box = new THREE.Box3();
+      rootModel.traverse((obj) => {
+        if (!obj.isMesh) return;
+        let p = obj;
+        while (p) {
+          if (p.visible === false || (p.name && p.name.startsWith("RUNNER_"))) return;
+          p = p.parent;
+        }
+        if (obj.scale.x < 0.05) return;
+        box.expandByObject(obj);
+      });
+      if (box.isEmpty()) box.setFromObject(rootModel);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z, 10.0);
+      floorMesh.position.set(center.x, box.min.y - 0.5, center.z);
+      floorMesh.scale.setScalar(Math.max(0.01, maxDim / 120.0));
+      camera.near = Math.max(0.01, maxDim * 0.005);
+      camera.far = Math.max(2000, maxDim * 40.0);
+      camera.updateProjectionMatrix();
+      controls.target.copy(center);
+      camera.position.set(center.x - maxDim * 0.72, center.y + maxDim * 0.15, center.z + maxDim * 1.95);
+      controls.update();
+
+      applyColorsAndFinish();
+      setPose(state.poseId);
+      if (runnerPartsData) computeRunnerHotspotsAndInit();
+      document.getElementById("vp-loader")?.classList.add("hidden");
+    },
+    (xhr) => {
+      if (myToken !== loadToken) return;
+      const el = document.getElementById("load-pct");
+      if (el && xhr.total) el.textContent = `${Math.round((xhr.loaded / xhr.total) * 100)}%`;
+    },
+    (err) => {
+      if (myToken !== loadToken) return;
+      console.error("GLB Load Error:", err);
+      const el = document.getElementById("load-pct");
+      if (el) el.textContent = "Load Error";
+    }
+  );
+}
+
+// Bootstrap Multi-Kit Catalog then load selected kit
+fetch("/assets/kit_catalog.json")
+  .then(r => r.ok ? r.json() : null)
+  .then(cat => {
+    if (cat && Array.isArray(cat.kits) && cat.kits.length > 0) {
+      kitCatalog = cat.kits;
+      if (!kitCatalog.some(k => k.id === activeKitId)) activeKitId = cat.default_kit || kitCatalog[0].id;
+      buildKitSwitcherUI();
+    }
+    loadKit(activeKitId, true);
+  })
+  .catch(() => loadKit(activeKitId, true));
 
 // Resize & Animation Loop
 function resize() {
@@ -1329,7 +1499,7 @@ document.getElementById("timeline-slider").oninput = (e) => {
 // Share URL (Zero-Server Viral Paint Link!)
 document.getElementById("btn-share").onclick = async () => {
   const cStr = COLOR_ZONES.map(z => `${z.short}.${state.colors[z.short].replace("#", "")}`).join(",");
-  const url = `${window.location.origin}${window.location.pathname}?c=${cStr}&r=${state.roughness.toFixed(2)}&m=${state.metalness.toFixed(2)}&pose=${state.poseId}`;
+  const url = `${window.location.origin}${window.location.pathname}?kit=${activeKitId}&c=${cStr}&r=${state.roughness.toFixed(2)}&m=${state.metalness.toFixed(2)}&pose=${state.poseId}`;
   window.history.replaceState({}, "", url);
   try { await navigator.clipboard.writeText(url); } catch (_) {}
   showToast(I18N[lang].toast_copied);
@@ -1374,12 +1544,12 @@ function updateRunnerMainImage() {
   const imgReal = document.getElementById("runner-img-real");
   if (!img3d) return;
 
-  const s3d = `/assets/hg/h191/runners/runner_${activeRunnerId}.webp`;
+  const s3d = `${activeKitBase}/runners/runner_${activeRunnerId}.webp`;
   if (!img3d.src.endsWith(s3d)) img3d.src = s3d;
 
-  if (imgMan && imgReal) {
-    const sMan = `/assets/hg/h191/refs/manual_${activeRunnerId}.webp`;
-    const sReal = `/assets/hg/h191/refs/real_${activeRunnerId}.webp`;
+  if (imgMan && imgReal && manualData.has_refs !== false) {
+    const sMan = `${activeKitBase}/refs/manual_${activeRunnerId}.webp`;
+    const sReal = `${activeKitBase}/refs/real_${activeRunnerId}.webp`;
     if (!imgMan.src.endsWith(sMan)) imgMan.src = sMan;
     if (!imgReal.src.endsWith(sReal)) imgReal.src = sReal;
     imgMan.classList.toggle("show", activeRunnerView === "manual");
@@ -1388,15 +1558,7 @@ function updateRunnerMainImage() {
 }
 
 // Runner Tabs
-document.querySelectorAll(".rtab").forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll(".rtab").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    activeRunnerId = btn.dataset.runner;
-    updateRunnerMainImage();
-    renderRunnerHotspots(activeRunnerId);
-  };
-});
+bindRunnerTabClicks();
 
 // Runner Stage Top-Right View Toggle (3D / 설명서 / 이미지)
 document.querySelectorAll(".rv-btn").forEach(btn => {
@@ -1427,6 +1589,8 @@ function applyLang() {
     if (dict[k]) el.textContent = dict[k];
   });
   document.getElementById("lang-toggle").textContent = lang === "ko" ? "EN" : "한국어";
+  buildKitSwitcherUI();
+  renderKitMetaUI(activeKitMeta);
   buildPaintUI();
   buildPoseUI();
   buildStepUI();

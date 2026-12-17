@@ -503,38 +503,123 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
         encoding="utf-8",
     )
 
-    # 7. Write compact kit_catalog.json for frontend
-    manifest = json.loads((SRC_OUT / "web_manifest.json").read_text(encoding="utf-8"))
-    rproj_path = SRC_OUT / "runner_projection_report.json"
-    rproj = json.loads(rproj_path.read_text(encoding="utf-8")) if rproj_path.exists() else {}
+    # 7. Export additional procedural kits (hg/h192, hg/wmh26, ...) into site/dist/assets/<grade>/<kit_id>/
+    extra_kit_entries: list[dict[str, Any]] = []
+    for extra_grade, extra_id, badge_code, short_ko, short_en in [
+        ("hg", "h192", "HGCE #192", "프리덤 건담", "Freedom"),
+        ("hg", "wmh26", "HG WfM #26", "건담 캘리번", "Calibarn"),
+    ]:
+        src_k = REPO_ROOT / "outputs" / extra_grade / extra_id
+        wm_path = src_k / "web_manifest.json"
+        if not wm_path.exists():
+            continue
+        wm = json.loads(wm_path.read_text(encoding="utf-8"))
+        dst_k = SITE_DIST / "assets" / extra_grade / extra_id
+        dst_k.mkdir(parents=True, exist_ok=True)
+        for fname in ("full.glb", "manual_steps.json", "runner_parts.json", "web_manifest.json"):
+            fsrc = src_k / fname
+            if fsrc.exists():
+                shutil.copy2(fsrc, dst_k / fname)
 
-    catalog = {
-        "kits": [
-            {
-                "id": "hg-h191",
-                "grade": "HGUC",
-                "number": "#191",
-                "name_ko": "RX-78-2 건담 [리바이브]",
-                "name_en": "RX-78-2 Gundam [Revive]",
-                "scale": "1/144",
-                "height_mm": 125,
-                "part_count": len(manifest.get("parts", [])),
-                "runner_count": len(manifest.get("runners", [])),
-                "joint_count": 14,
-                "glb_url": "/assets/hg/h191/full.glb",
-                "manifest_url": "/assets/hg/h191/web_manifest.json",
-                "video_url": "/assets/hg/h191/full_manual.mp4",
-                "og_image": "/assets/hg/h191/og_h191.jpg",
-                "dalong_ref_url": "https://www.dalong.net/reviews/hg/h191/h191_p.htm",
-                "runner_metrics": {
-                    "mean_iou": rproj.get("mean_manual_cad_iou", 0.49),
-                    "mean_edge_f1": rproj.get("mean_manual_cad_edge_f1", 0.92),
-                },
-                "poses": poses_exported,
-            }
-        ]
+        # Convert runner orthographic PNGs -> WebP
+        r_dst = dst_k / "runners"
+        r_dst.mkdir(parents=True, exist_ok=True)
+        rp_data = json.loads((src_k / "runner_parts.json").read_text(encoding="utf-8"))
+        runners_summary: list[dict[str, Any]] = []
+        for rid in wm.get("runners", []):
+            png_p = src_k / f"runner_ortho_{rid}.png"
+            if png_p.exists():
+                _to_webp(png_p, r_dst / f"runner_{rid}.webp", max_dim=900, quality=86)
+            runners_summary.append({"id": rid, "count": len(rp_data.get(rid, {}).get("parts", []))})
+
+        # Convert 6 studio pose PNGs -> WebP + OG card JPG
+        p_dst = dst_k / "poses"
+        p_dst.mkdir(parents=True, exist_ok=True)
+        poses_list: list[dict[str, str]] = []
+        for idx_p, pitem in enumerate(wm.get("poses", [])):
+            psrc = src_k / pitem["file"]
+            if psrc.exists():
+                out_w = p_dst / f"{pitem['slug']}.webp"
+                _to_webp(psrc, out_w, max_dim=800, quality=86)
+                poses_list.append({
+                    "slug": pitem["slug"],
+                    "label": pitem["label"],
+                    "url": f"/assets/{extra_grade}/{extra_id}/poses/{pitem['slug']}.webp",
+                })
+                if idx_p == 0:
+                    _generate_og_card(src_k / "poses", dst_k / f"og_{extra_id}.jpg")
+
+        extra_kit_entries.append({
+            "id": f"{extra_grade}/{extra_id}",
+            "code": badge_code,
+            "short_ko": short_ko,
+            "short_en": short_en,
+            "name_ko": wm["name_ko"],
+            "name_en": wm["name_en"],
+            "subtitle_ko": wm["subtitle_ko"],
+            "subtitle_en": wm["subtitle_en"],
+            "part_count": wm["part_count"],
+            "runner_count": wm["runner_count"],
+            "runners": runners_summary,
+            "base_url": f"/assets/{extra_grade}/{extra_id}",
+            "has_video": False,
+            "dalong_url": wm.get("dalong_url", ""),
+            "poses": poses_list,
+            "color_zones": wm.get("color_zones", []),
+            "paint_presets": wm.get("paint_presets", []),
+        })
+
+    # 8. Write unified multi-kit catalog to site/dist/assets/kit_catalog.json
+    manifest = json.loads((SRC_OUT / "web_manifest.json").read_text(encoding="utf-8"))
+    h191_runners = [
+        {"id": rid, "count": len(runners_meta.get(rid, {}).get("parts", []))}
+        for rid in ("A", "B", "C", "PC-002", "SB-13")
+    ]
+    h191_poses_rich = [
+        {"slug": p["id"], "label": p["en"], "url": p["img"]}
+        for p in poses_exported
+    ]
+    h191_entry = {
+        "id": "hg/h191",
+        "code": "HGUC #191",
+        "short_ko": "RX-78-2 건담",
+        "short_en": "RX-78-2 Gundam",
+        "name_ko": "RX-78-2 건담 [리바이브]",
+        "name_en": "RX-78-2 Gundam [Revive]",
+        "subtitle_ko": "1/144 스케일 · 141개 1:1 부품 · 5개 런너 · 14관절 리깅",
+        "subtitle_en": "1/144 Scale · 141 1:1 Parts · 5 Runners · 14-Joint Rig",
+        "part_count": len(manifest.get("parts", [])),
+        "runner_count": len(manifest.get("runners", [])),
+        "runners": h191_runners,
+        "base_url": "/assets/hg/h191",
+        "has_video": True,
+        "dalong_url": "https://www.dalong.net/reviews/hg/h191/h191_p.htm",
+        "poses": h191_poses_rich,
+        "color_zones": [
+            {"key": "MAT_ps_white", "short": "w", "ko": "화이트 장갑", "en": "White Armor", "def": "#F1F2EE"},
+            {"key": "MAT_ps_blue", "short": "b", "ko": "블루 흉부", "en": "Blue Chest", "def": "#214FA1"},
+            {"key": "MAT_ps_red", "short": "r", "ko": "레드 파츠", "en": "Red Trim", "def": "#C9242B"},
+            {"key": "MAT_ps_yellow", "short": "y", "ko": "옐로우 덕트", "en": "Yellow Vents", "def": "#EAB924"},
+            {"key": "MAT_ps_dark_grey", "short": "g", "ko": "프레임·무장", "en": "Frame & Rifle", "def": "#3C3F46"},
+            {"key": "MAT_clear_yellow", "short": "e", "ko": "듀얼 아이", "en": "Dual Eyes", "def": "#F7D928"},
+        ],
+        "paint_presets": [
+            {"id": "original", "ko": "오리지널 (RX-78)", "en": "Original RX-78", "c": {"w": "#F1F2EE", "b": "#214FA1", "r": "#C9242B", "y": "#EAB924", "g": "#3C3F46", "e": "#F7D928"}, "rough": 0.32, "metal": 0.05},
+            {"id": "g3", "ko": "G-3 건담", "en": "G-3 Gundam", "c": {"w": "#B9C0C8", "b": "#47556B", "r": "#6E7684", "y": "#D4CFC2", "g": "#3A3E45", "e": "#F5D033"}, "rough": 0.45, "metal": 0.08},
+            {"id": "casval", "ko": "샤아 전용 (카스발)", "en": "Casval Custom", "c": {"w": "#D85358", "b": "#7A161E", "r": "#3B171D", "y": "#E8B931", "g": "#2E3138", "e": "#58F287"}, "rough": 0.28, "metal": 0.12},
+            {"id": "titans", "ko": "티탄즈 컬러", "en": "Titans Test", "c": {"w": "#1B253A", "b": "#111623", "r": "#B8262C", "y": "#E59E22", "g": "#2E3545", "e": "#35E88A"}, "rough": 0.34, "metal": 0.15},
+            {"id": "realtype", "ko": "리얼 타입", "en": "Real Type", "c": {"w": "#484D4A", "b": "#2A352C", "r": "#9B2F27", "y": "#C89B3C", "g": "#232528", "e": "#F5C832"}, "rough": 0.58, "metal": 0.05},
+            {"id": "ecopla", "ko": "에코프라 블랙", "en": "Ecopla Neon", "c": {"w": "#181A1F", "b": "#101216", "r": "#1F232B", "y": "#00E5FF", "g": "#2A2F3A", "e": "#00E5FF"}, "rough": 0.24, "metal": 0.22},
+        ],
     }
-    (asset_dir / "kit_catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    catalog = {"default_kit": "hg/h191", "kits": [h191_entry, *extra_kit_entries]}
+    (SITE_DIST / "assets" / "kit_catalog.json").write_text(
+        json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (asset_dir / "kit_catalog.json").write_text(
+        json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
 
     # Summary stats
     total_bytes = sum(p.stat().st_size for p in SITE_DIST.rglob("*") if p.is_file())

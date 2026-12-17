@@ -46,11 +46,39 @@ body {
 }
 .lang-btn:hover { border-color: var(--gold); color: var(--gold); }
 
+/* Multi-Kit Selector Bar */
+.kit-bar {
+  display: flex; align-items: center; gap: 10px; padding: 8px 20px;
+  background: #0f1522; border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.kit-bar-label {
+  font-size: 10px; font-weight: 800; letter-spacing: 1px; color: var(--gold);
+  background: rgba(234, 185, 36, 0.14); border: 1px solid rgba(234, 185, 36, 0.35);
+  padding: 3px 7px; border-radius: 5px; flex-shrink: 0;
+}
+.kit-switcher { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.kit-chip {
+  background: #141c2c; color: var(--muted); border: 1px solid var(--border);
+  border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+  white-space: nowrap; transition: all .15s;
+}
+.kit-chip .kcode {
+  font-size: 10px; font-weight: 800; color: var(--gold);
+  font-family: ui-monospace, monospace;
+}
+.kit-chip:hover { border-color: var(--gold); color: #fff; }
+.kit-chip.active {
+  background: rgba(226, 35, 45, 0.18); border-color: var(--red); color: #fff;
+  box-shadow: 0 0 0 1px rgba(226, 35, 45, 0.4);
+}
+
 /* Main 3D Studio Hero */
 .studio-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
-  height: calc(100vh - 55px);
+  height: calc(100vh - 96px);
   min-height: 580px;
   max-height: 920px;
   border-bottom: 1px solid var(--border);
