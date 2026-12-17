@@ -504,6 +504,14 @@ fetch("/assets/hg/h191/manual_steps.json")
   .then(d => {
     if (d && Array.isArray(d.beats)) {
       manualData = d;
+      if (d.has_refs === false) {
+        document.querySelector(".runner-view-toggle")?.style.setProperty("display", "none");
+        document.querySelector(".part-mode-bar")?.style.setProperty("display", "none");
+        const im = document.getElementById("runner-img-manual");
+        const ir = document.getElementById("runner-img-real");
+        if (im) im.remove();
+        if (ir) ir.remove();
+      }
       updateManualCalloutUI();
     }
   })
@@ -1364,17 +1372,19 @@ function updateRunnerMainImage() {
   const img3d = document.getElementById("runner-img-3d");
   const imgMan = document.getElementById("runner-img-manual");
   const imgReal = document.getElementById("runner-img-real");
-  if (!img3d || !imgMan || !imgReal) return;
+  if (!img3d) return;
 
   const s3d = `/assets/hg/h191/runners/runner_${activeRunnerId}.webp`;
-  const sMan = `/assets/hg/h191/refs/manual_${activeRunnerId}.webp`;
-  const sReal = `/assets/hg/h191/refs/real_${activeRunnerId}.webp`;
   if (!img3d.src.endsWith(s3d)) img3d.src = s3d;
-  if (!imgMan.src.endsWith(sMan)) imgMan.src = sMan;
-  if (!imgReal.src.endsWith(sReal)) imgReal.src = sReal;
 
-  imgMan.classList.toggle("show", activeRunnerView === "manual");
-  imgReal.classList.toggle("show", activeRunnerView === "real");
+  if (imgMan && imgReal) {
+    const sMan = `/assets/hg/h191/refs/manual_${activeRunnerId}.webp`;
+    const sReal = `/assets/hg/h191/refs/real_${activeRunnerId}.webp`;
+    if (!imgMan.src.endsWith(sMan)) imgMan.src = sMan;
+    if (!imgReal.src.endsWith(sReal)) imgReal.src = sReal;
+    imgMan.classList.toggle("show", activeRunnerView === "manual");
+    imgReal.classList.toggle("show", activeRunnerView === "real");
+  }
 }
 
 // Runner Tabs

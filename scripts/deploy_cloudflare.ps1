@@ -3,8 +3,8 @@
 )
 
 $ErrorActionPreference = "Stop"
-Write-Host "[1/3] Exporting optimized static web bundle (site/dist)..." -ForegroundColor Cyan
-python scripts/export_web.py
+Write-Host "[1/3] Exporting public-safe static web bundle (site/dist)..." -ForegroundColor Cyan
+python scripts/export_web.py --public-safe
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Write-Host "[2/3] Checking Cloudflare authentication..." -ForegroundColor Cyan

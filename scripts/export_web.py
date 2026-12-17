@@ -499,7 +499,7 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
             }
         )
     (asset_dir / "manual_steps.json").write_text(
-        json.dumps({"part_sub_map": part_sub_map, "beats": manual_beats}, ensure_ascii=False, indent=2),
+        json.dumps({"has_refs": include_ref_crops, "part_sub_map": part_sub_map, "beats": manual_beats}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
 
