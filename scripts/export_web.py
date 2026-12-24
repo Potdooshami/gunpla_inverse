@@ -521,16 +521,79 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
             if fsrc.exists():
                 shutil.copy2(fsrc, dst_k / fname)
 
-        # Convert runner orthographic PNGs -> WebP
+        # Convert runner orthographic PNGs -> WebP + export aligned 3-way refs (manual CAD + real runner photo!)
         r_dst = dst_k / "runners"
         r_dst.mkdir(parents=True, exist_ok=True)
+        refs_k_dst = dst_k / "refs"
         rp_data = json.loads((src_k / "runner_parts.json").read_text(encoding="utf-8"))
         runners_summary: list[dict[str, Any]] = []
+        raw_k = REPO_ROOT / "data" / "raw" / extra_grade / extra_id
+
+        # Exact manual Parts List & real runner photo crop specs per kit:
+        # (manual_rel, (x0,y0,x1,y1)), (real_rel, (x0,y0,x1,y1))
+        EXTRA_RUNNER_REFS: dict[str, dict[str, tuple[tuple[str, tuple[float, float, float, float]], tuple[str, tuple[float, float, float, float]]]]] = {
+            "h192": {
+                "A1": (("manual/h192_m0004.JPG", (0.030, 0.415, 0.168, 0.556)), ("runners/h192_r05.jpg", (0.02, 0.30, 0.96, 0.98))),
+                "A2": (("manual/h192_m0004.JPG", (0.180, 0.415, 0.265, 0.495)), ("runners/h192_r05.jpg", (0.48, 0.14, 0.96, 0.54))),
+                "B1": (("manual/h192_m0004.JPG", (0.305, 0.402, 0.568, 0.530)), ("runners/h192_r03.jpg", (0.02, 0.02, 0.98, 0.98))),
+                "B2": (("manual/h192_m0004.JPG", (0.582, 0.402, 0.758, 0.530)), ("runners/h192_r04.jpg", (0.02, 0.02, 0.98, 0.98))),
+                "C":  (("manual/h192_m0004.JPG", (0.030, 0.576, 0.265, 0.686)), ("runners/h192_r01.jpg", (0.02, 0.02, 0.98, 0.98))),
+                "D":  (("manual/h192_m0004.JPG", (0.282, 0.576, 0.506, 0.686)), ("runners/h192_r02.jpg", (0.02, 0.02, 0.98, 0.98))),
+                "E1": (("manual/h192_m0004.JPG", (0.542, 0.568, 0.678, 0.692)), ("runners/h192_r06.jpg", (0.02, 0.02, 0.98, 0.98))),
+                "E2": (("manual/h192_m0004.JPG", (0.715, 0.602, 0.815, 0.684)), ("runners/h192_r07.jpg", (0.02, 0.02, 0.58, 0.72))),
+                "F1": (("manual/h192_m0004.JPG", (0.892, 0.362, 0.946, 0.404)), ("runners/h192_r05.jpg", (0.08, 0.04, 0.30, 0.28))),
+                "F2": (("manual/h192_m0004.JPG", (0.888, 0.428, 0.948, 0.468)), ("runners/h192_r05.jpg", (0.28, 0.04, 0.54, 0.28))),
+                "SB-13": (("manual/h192_m0004.JPG", (0.778, 0.505, 0.928, 0.550)), ("runners/h192_r07.jpg", (0.04, 0.72, 0.60, 0.98))),
+                "PC-002": (("manual/h192_m0004.JPG", (0.858, 0.594, 0.942, 0.684)), ("runners/h192_r07.jpg", (0.56, 0.04, 0.96, 0.48))),
+            },
+            "wmh26": {
+                "A":  (("manual/wmh26m_0003.jpg", (0.088, 0.468, 0.264, 0.640)), ("runners/wmh26_r04.jpg", (0.02, 0.02, 0.98, 0.98))),
+                "B":  (("manual/wmh26m_0003.jpg", (0.268, 0.468, 0.440, 0.640)), ("runners/wmh26_r05.jpg", (0.02, 0.02, 0.98, 0.98))),
+                "C":  (("manual/wmh26m_0003.jpg", (0.448, 0.468, 0.630, 0.640)), ("runners/wmh26_r01.jpg", (0.02, 0.02, 0.98, 0.98))),
+                "D1": (("manual/wmh26m_0003.jpg", (0.640, 0.482, 0.802, 0.634)), ("runners/wmh26_r03.jpg", (0.02, 0.02, 0.98, 0.98))),
+                "D2": (("manual/wmh26m_0003.jpg", (0.808, 0.482, 0.964, 0.634)), ("runners/wmh26_r02.jpg", (0.02, 0.02, 0.98, 0.98))),
+                "E":  (("manual/wmh26m_0003.jpg", (0.090, 0.662, 0.232, 0.728)), ("runners/wmh26_r06.jpg", (0.02, 0.04, 0.47, 0.72))),
+                "F":  (("manual/wmh26m_0003.jpg", (0.354, 0.654, 0.422, 0.728)), ("runners/wmh26_r06.jpg", (0.66, 0.72, 0.96, 0.98))),
+                "BA-0": (("manual/wmh26m_0003.jpg", (0.532, 0.658, 0.678, 0.708)), ("runners/wmh26_r06.jpg", (0.48, 0.04, 0.96, 0.36))),
+                "SB-9": (("manual/wmh26m_0003.jpg", (0.208, 0.738, 0.415, 0.784)), ("runners/wmh26_r06.jpg", (0.04, 0.74, 0.66, 0.98))),
+            },
+        }
+
+        kit_ref_map = EXTRA_RUNNER_REFS.get(extra_id, {})
+        if include_ref_crops and kit_ref_map:
+            refs_k_dst.mkdir(parents=True, exist_ok=True)
+        elif not include_ref_crops and refs_k_dst.exists():
+            shutil.rmtree(refs_k_dst)
+
         for rid in wm.get("runners", []):
             png_p = src_k / f"runner_ortho_{rid}.png"
             if png_p.exists():
                 _to_webp(png_p, r_dst / f"runner_{rid}.webp", max_dim=900, quality=86)
+                if include_ref_crops and rid in kit_ref_map:
+                    (m_rel, m_box), (r_rel, r_box) = kit_ref_map[rid]
+                    for kind, rel_p, box in (("manual", m_rel, m_box), ("real", r_rel, r_box)):
+                        src_img_p = raw_k / rel_p
+                        if src_img_p.exists():
+                            with Image.open(src_img_p) as rim:
+                                rw, rh = rim.size
+                                crop_im = rim.crop((int(rw*box[0]), int(rh*box[1]), int(rw*box[2]), int(rh*box[3]))).convert("RGB")
+                                tmp_crop = refs_k_dst / f"_tmp_{kind}_{rid}.png"
+                                crop_im.save(tmp_crop)
+                            _align_ref_to_3d_canvas(
+                                tmp_crop,
+                                png_p,
+                                refs_k_dst / f"{kind}_{rid}.webp",
+                                is_manual=(kind == "manual"),
+                            )
+                            tmp_crop.unlink(missing_ok=True)
             runners_summary.append({"id": rid, "count": len(rp_data.get(rid, {}).get("parts", []))})
+
+        # Ensure manual_steps.json accurately reflects `has_refs` for this kit!
+        ms_dst = dst_k / "manual_steps.json"
+        if ms_dst.exists():
+            ms_obj = json.loads(ms_dst.read_text(encoding="utf-8"))
+            ms_obj["has_refs"] = bool(include_ref_crops and kit_ref_map)
+            ms_dst.write_text(json.dumps(ms_obj, ensure_ascii=False, indent=2), encoding="utf-8")
 
         # Convert 6 studio pose PNGs -> WebP + OG card JPG
         p_dst = dst_k / "poses"
@@ -621,11 +684,11 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
         json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8"
     )
 
-    # 9. HARD PARTS-LIST PARITY GATE: Refuse to finish export if ANY kit mismatches its official Bandai Parts List!
+    # 9. HARD PARTS-LIST & 3-WAY COMPARE PARITY GATE: Refuse to finish export if ANY kit mismatches!
     import sys as _sys
     if str(REPO_ROOT) not in _sys.path:
         _sys.path.insert(0, str(REPO_ROOT))
-    from src.validation.parts_parity_gate import verify_kit_parts_parity
+    from src.validation.parts_parity_gate import verify_kit_parts_parity, verify_kit_web_refs
 
     parity_failures: list[str] = []
     for k_entry in catalog["kits"]:
@@ -636,6 +699,12 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
             parity_failures.append(f"{res.kit_key} ({res.actual_total}/{res.expected_total}): " + "; ".join(res.errors[:4]))
         else:
             print(f"[PARITY_GATE] PASS {res.kit_key}: {res.actual_total}/{res.expected_total} official Bandai parts verified 1:1")
+        if include_ref_crops:
+            ref_errs = verify_kit_web_refs(g_id, k_id, site_dist=SITE_DIST)
+            if ref_errs:
+                parity_failures.append(f"{g_id}/{k_id} 3-way refs: " + "; ".join(ref_errs[:4]))
+            else:
+                print(f"[3WAY_REFS_GATE] PASS {g_id}/{k_id}: all runners have 3D + Manual + Real Photo refs")
     if parity_failures:
         raise RuntimeError("PARTS-LIST PARITY GATE FAILED — Refusing to export mismatched kits:\n  " + "\n  ".join(parity_failures))
 

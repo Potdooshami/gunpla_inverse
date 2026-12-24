@@ -102,6 +102,34 @@ def verify_kit_parts_parity(
     )
 
 
+def verify_kit_web_refs(grade: str, kit_id: str, site_dist: Path | None = None) -> list[str]:
+    """Verify every runner in `parts_manifest.json` has 3-way compare web assets
+    (`runners/runner_<rid>.webp`, `refs/manual_<rid>.webp`, `refs/real_<rid>.webp`)
+    and `manual_steps.json` enables `has_refs: true`.
+    """
+    dist = site_dist or (REPO_ROOT / "site" / "dist")
+    manifest_path = REPO_ROOT / "data" / "kits" / grade / kit_id / "parts_manifest.json"
+    if not manifest_path.exists():
+        return [f"Missing parts_manifest.json for {grade}/{kit_id}"]
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    kdir = dist / "assets" / grade / kit_id
+    errs: list[str] = []
+
+    ms_path = kdir / "manual_steps.json"
+    if not ms_path.exists():
+        errs.append(f"Missing manual_steps.json: {ms_path}")
+    else:
+        ms = json.loads(ms_path.read_text(encoding="utf-8"))
+        if ms.get("has_refs") is not True:
+            errs.append(f"{grade}/{kit_id} manual_steps.json has_refs is not True")
+
+    for rid in manifest["runners"].keys():
+        for rel in (f"runners/runner_{rid}.webp", f"refs/manual_{rid}.webp", f"refs/real_{rid}.webp"):
+            if not (kdir / rel).exists():
+                errs.append(f"{grade}/{kit_id} missing 3-way asset: {rel}")
+    return errs
+
+
 def verify_all_kits() -> list[ParityResult]:
     results: list[ParityResult] = []
     for mp in sorted((REPO_ROOT / "data" / "kits").glob("*/*/parts_manifest.json")):
