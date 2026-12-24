@@ -589,8 +589,20 @@ def build_and_export_kit(kit_cfg: dict[str, Any]) -> None:
     # Compute runner world grid origins at Frame 1 (well separated along X at z=-20)
     runner_meta_out: dict[str, Any] = {}
     runner_part_slots: dict[str, tuple[float, float, float]] = {}
-    runner_part_anchors: dict[str, dict[str, float]] = {}
+    runner_part_boxes_assigned: dict[str, list[float]] = {}
     runner_objs: list[bpy.types.Object] = []
+
+    # MANDATORY Bandai-Manual-verified part-code -> exact [left%, top%, width%, height%] map!
+    pboxes_path = ROOT / "data" / "kits" / grade / kit_id / "runner_part_boxes.json"
+    if not pboxes_path.exists():
+        raise FileNotFoundError(
+            f"Missing verified runner_part_boxes.json for {grade}/{kit_id}: {pboxes_path}. "
+            "Blind auto-indexed hotspots are forbidden — verify Bandai part numbers first!"
+        )
+    pboxes_doc = json.loads(pboxes_path.read_text(encoding="utf-8"))
+    if not pboxes_doc.get("verified_against_manual"):
+        raise ValueError(f"{pboxes_path} must have verified_against_manual=true")
+    verified_runner_boxes: dict[str, dict[str, list[dict[str, Any]]]] = pboxes_doc.get("runners", {})
 
     for idx, r in enumerate(runners_cfg):
         rid = r["id"]
@@ -607,20 +619,24 @@ def build_and_export_kit(kit_cfg: dict[str, Any]) -> None:
         oy = -180.0
         oz = -20.0
         rparts = parts_per_runner.get(rid, [])
-        anchors = cad_l.get("anchors", []) if cad_l else []
-        cols = max(2, min(5, int(math.ceil(math.sqrt(max(1, len(rparts)) * (fw / max(1.0, fh)))))))
-        rows = max(1, int(math.ceil(max(1, len(rparts)) / cols)))
+        r_code_boxes = verified_runner_boxes.get(rid, {})
+        code_use_idx: dict[str, int] = {}
         slot_pts: list[tuple[float, float]] = []
-        for i, p in enumerate(rparts):
-            if anchors:
-                anc = anchors[i % len(anchors)]
-                px = ox + (anc["nx"] - 0.5) * fw
-                py = oy + (0.5 - anc["ny"]) * fh
-                runner_part_anchors[p["id"]] = anc
-            else:
-                rr, cc = divmod(i, cols)
-                px = ox - fw * 0.38 + (cc + 0.5) * (fw * 0.76 / cols)
-                py = oy + fh * 0.38 - (rr + 0.5) * (fh * 0.76 / rows)
+        for p in rparts:
+            code = p["code"]
+            entries = r_code_boxes.get(code, [])
+            use_i = code_use_idx.get(code, 0)
+            if use_i >= len(entries):
+                raise ValueError(
+                    f"{grade}/{kit_id} Runner {rid} code {code}: missing verified box #{use_i + 1} in {pboxes_path}"
+                )
+            code_use_idx[code] = use_i + 1
+            bl, bt, bw, bh = [float(v) for v in entries[use_i]["box"]]
+            runner_part_boxes_assigned[p["id"]] = [round(bl, 2), round(bt, 2), round(bw, 2), round(bh, 2)]
+            cx_n = (bl + bw * 0.5) / 100.0
+            cy_n = (bt + bh * 0.5) / 100.0
+            px = ox + (cx_n - 0.5) * fw
+            py = oy + (0.5 - cy_n) * fh
             runner_part_slots[p["id"]] = (px, py, oz)
             slot_pts.append((px, py))
 
@@ -727,14 +743,8 @@ def build_and_export_kit(kit_cfg: dict[str, Any]) -> None:
             "mat_label": kit_cfg["materials"][mat_key]["label"],
             "step_badge": p["step"],
         }
-        if pid in runner_part_anchors:
-            anc = runner_part_anchors[pid]
-            pinfo["cad_box"] = [
-                round(max(0.0, (anc["nx"] - anc["nw"] * 0.5) * 100.0), 2),
-                round(max(0.0, (anc["ny"] - anc["nh"] * 0.5) * 100.0), 2),
-                round(max(4.5, anc["nw"] * 100.0), 2),
-                round(max(4.5, anc["nh"] * 100.0), 2),
-            ]
+        if pid in runner_part_boxes_assigned:
+            pinfo["cad_box"] = runner_part_boxes_assigned[pid]
         runner_meta_out[p["runner"]]["parts"].append(pinfo)
         parts_by_step.setdefault(p["step"], []).append(pinfo)
 

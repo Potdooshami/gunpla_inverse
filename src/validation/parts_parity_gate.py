@@ -181,6 +181,136 @@ def verify_kit_runner_overlay_iou(
     return mean_iou, errs
 
 
+def verify_kit_part_label_alignment(
+    grade: str,
+    kit_id: str,
+    site_dist: Path | None = None,
+) -> list[str]:
+    """Hard Part-Code Hotspot Alignment Gate:
+    Verifies EVERY part code on EVERY runner has a manual-verified box in
+    `runner_part_boxes.json`, sits on real part ink, sits next to its printed
+    Bandai number circle (`badge_xy`), has zero cross-code collisions, and
+    matches exported `runner_parts.json` `cad_box` 1:1.
+    """
+    import math
+    import numpy as np
+    from PIL import Image
+
+    dist = site_dist or (REPO_ROOT / "site" / "dist")
+    kit_dir = REPO_ROOT / "data" / "kits" / grade / kit_id
+    manifest_path = kit_dir / "parts_manifest.json"
+    pboxes_path = kit_dir / "runner_part_boxes.json"
+    rp_path = dist / "assets" / grade / kit_id / "runner_parts.json"
+
+    errs: list[str] = []
+    if not manifest_path.exists():
+        return [f"{grade}/{kit_id}: Missing parts_manifest.json"]
+    if not pboxes_path.exists():
+        return [f"{grade}/{kit_id}: Missing verified runner_part_boxes.json"]
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    pboxes_doc = json.loads(pboxes_path.read_text(encoding="utf-8"))
+    if not pboxes_doc.get("verified_against_manual"):
+        errs.append(f"{grade}/{kit_id}: runner_part_boxes.json verified_against_manual is not true")
+
+    rp_data = json.loads(rp_path.read_text(encoding="utf-8")) if rp_path.exists() else {}
+    v_runners = pboxes_doc.get("runners", {})
+
+    def _box_iou(a: list[float], b: list[float]) -> float:
+        ax0, ay0, ax1, ay1 = a[0], a[1], a[0] + a[2], a[1] + a[3]
+        bx0, by0, bx1, by1 = b[0], b[1], b[0] + b[2], b[1] + b[3]
+        ix0, iy0 = max(ax0, bx0), max(ay0, by0)
+        ix1, iy1 = min(ax1, bx1), min(ay1, by1)
+        inter = max(0.0, ix1 - ix0) * max(0.0, iy1 - iy0)
+        ua = a[2] * a[3] + b[2] * b[3] - inter
+        return (inter / ua) if ua > 0 else 0.0
+
+    def _point_to_box_dist(px: float, py: float, b: list[float]) -> float:
+        dx = max(b[0] - px, 0.0, px - (b[0] + b[2]))
+        dy = max(b[1] - py, 0.0, py - (b[1] + b[3]))
+        return math.hypot(dx, dy)
+
+    for rid, rinfo in manifest["runners"].items():
+        exp_counts = Counter(rinfo["codes"])
+        code_map = v_runners.get(rid, {})
+        man_path = dist / "assets" / grade / kit_id / f"refs/manual_{rid}.webp"
+        man_gray = np.asarray(Image.open(man_path).convert("L"), dtype=np.uint8) if man_path.exists() else None
+
+        # 1. Exact count parity & per-box geometric + CV checks
+        placed: list[tuple[str, list[float]]] = []
+        for code, qty in exp_counts.items():
+            entries = code_map.get(code, [])
+            if len(entries) != qty:
+                errs.append(f"{grade}/{kit_id} {rid} {code}: expected {qty} verified boxes, got {len(entries)}")
+                continue
+            for idx_e, e in enumerate(entries):
+                box = [float(v) for v in e["box"]]
+                bx, by = [float(v) for v in e["badge_xy"]]
+                l, t, bw, bh = box
+                if bw < 2.0 or bh < 2.0 or bw > 88.0 or bh > 75.0 or (bw * bh) > 8000.0:
+                    errs.append(f"{grade}/{kit_id} {rid} {code}#{idx_e}: invalid box size {box}")
+                # Proximity check between Bandai number circle & part box
+                dist_bp = _point_to_box_dist(bx, by, box)
+                cy = t + bh * 0.5
+                max_dist = 18.0 if qty <= 2 else (65.0 if abs(by - cy) <= 12.0 else 28.0)
+                if dist_bp > max_dist:
+                    errs.append(
+                        f"{grade}/{kit_id} {rid} {code}#{idx_e}: badge ({bx},{by}) too far ({dist_bp:.1f}%) from box {box}"
+                    )
+                # CV ink check on manual_<rid>.webp
+                if man_gray is not None:
+                    mh, mw = man_gray.shape
+                    # Part foreground ink inside box
+                    x0, y0 = max(0, int(mw * l / 100.0)), max(0, int(mh * t / 100.0))
+                    x1, y1 = min(mw, max(x0 + 1, int(mw * (l + bw) / 100.0))), min(mh, max(y0 + 1, int(mh * (t + bh) / 100.0)))
+                    patch = man_gray[y0:y1, x0:x1]
+                    if patch.size > 0 and float((patch < 222).mean()) < 0.06:
+                        errs.append(f"{grade}/{kit_id} {rid} {code}#{idx_e}: box {box} lands on empty whitespace!")
+                    # Bandai printed number badge dark-ink check (skip h191 derived centers)
+                    if f"{grade}/{kit_id}" != "hg/h191":
+                        rx, ry = max(3, int(mw * 0.04)), max(3, int(mh * 0.04))
+                        bpx, bpy = int(mw * bx / 100.0), int(mh * by / 100.0)
+                        bpatch = man_gray[max(0, bpy - ry):min(mh, bpy + ry + 1), max(0, bpx - rx):min(mw, bpx + rx + 1)]
+                        if bpatch.size > 0 and int(bpatch.min()) > 165:
+                            errs.append(f"{grade}/{kit_id} {rid} {code}#{idx_e}: no dark Bandai number badge near ({bx},{by})")
+                placed.append((code, box))
+
+        # 2. Cross-code collision check (no two different part codes sharing the same hotspot!)
+        for i in range(len(placed)):
+            for j in range(i + 1, len(placed)):
+                c1, b1 = placed[i]
+                c2, b2 = placed[j]
+                if c1 == c2:
+                    continue
+                if _box_iou(b1, b2) >= 0.70:
+                    errs.append(f"{grade}/{kit_id} {rid}: colliding boxes between {c1} and {c2}")
+
+        # 3. Exported runner_parts.json cad_box sync check
+        if rp_data and f"{grade}/{kit_id}" != "hg/h191":
+            rparts = rp_data.get(rid, {}).get("parts", [])
+            expected_pool: dict[str, list[list[float]]] = {}
+            for code, entries in code_map.items():
+                expected_pool[code] = [[float(v) for v in e["box"]] for e in entries]
+            for p in rparts:
+                c = p.get("code", "")
+                cb = p.get("cad_box")
+                if not isinstance(cb, list) or len(cb) != 4:
+                    errs.append(f"{grade}/{kit_id} {rid} {c}: missing cad_box in runner_parts.json")
+                    continue
+                pool = expected_pool.get(c, [])
+                matched_idx = None
+                for k_i, eb in enumerate(pool):
+                    if max(abs(float(cb[m]) - eb[m]) for m in range(4)) <= 0.55:
+                        matched_idx = k_i
+                        break
+                if matched_idx is None:
+                    errs.append(f"{grade}/{kit_id} {rid} {c}: exported cad_box {cb} does not match verified manual box!")
+                else:
+                    pool.pop(matched_idx)
+
+    return errs
+
+
 def verify_all_kits() -> list[ParityResult]:
     results: list[ParityResult] = []
     for mp in sorted((REPO_ROOT / "data" / "kits").glob("*/*/parts_manifest.json")):

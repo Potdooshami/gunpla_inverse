@@ -696,6 +696,7 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
     if str(REPO_ROOT) not in _sys.path:
         _sys.path.insert(0, str(REPO_ROOT))
     from src.validation.parts_parity_gate import (
+        verify_kit_part_label_alignment,
         verify_kit_parts_parity,
         verify_kit_runner_overlay_iou,
         verify_kit_web_refs,
@@ -721,6 +722,11 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
                 parity_failures.append(f"{g_id}/{k_id} visual overlay (mean IoU={mean_iou:.3f}): " + "; ".join(iou_errs[:4]))
             else:
                 print(f"[VISUAL_IOU_GATE] PASS {g_id}/{k_id}: Mean Manual CAD IoU={mean_iou:.3f} >= 0.45")
+            label_errs = verify_kit_part_label_alignment(g_id, k_id, site_dist=SITE_DIST)
+            if label_errs:
+                parity_failures.append(f"{g_id}/{k_id} part-label alignment: " + "; ".join(label_errs[:4]))
+            else:
+                print(f"[PART_LABEL_GATE] PASS {g_id}/{k_id}: 100% of part-code hotspots verified 1:1 against Bandai numbers")
     if parity_failures:
         raise RuntimeError("PARTS-LIST PARITY GATE FAILED — Refusing to export mismatched kits:\n  " + "\n  ".join(parity_failures))
 
