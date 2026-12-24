@@ -136,17 +136,24 @@ def compile_kit_runner_cad_layouts(grade: str, kit_id: str) -> Path:
         rail_rects = _extract_merged_rects(rail_bin)
         thick_rects = _extract_merged_rects(thick_bin)
 
-        # Extract real part anchor centroids (normalized 0..1 in X and Y, top-to-bottom)
-        p_num, p_lbl, p_stats, p_cent = cv2.connectedComponentsWithStats(thick_bin, connectivity=8)
+        # Extract individual part anchor boxes (normalized 0..1) using distance-transform peaks
+        # so the outer runner frame never merges into a 100% full-canvas box!
+        dist = cv2.distanceTransform(small_bin, cv2.DIST_L2, 5)
+        peak_thresh = max(1.6, float(dist.max()) * 0.34)
+        part_cores = (dist >= peak_thresh).astype(np.uint8)
+        p_num, p_lbl, p_stats, p_cent = cv2.connectedComponentsWithStats(part_cores, connectivity=8)
         anchors: list[dict[str, float]] = []
         for lbl in range(1, p_num):
             area = int(p_stats[lbl, cv2.CC_STAT_AREA])
-            if area < 4:
-                continue
-            cx, cy = float(p_cent[lbl][0]) / gw, float(p_cent[lbl][1]) / gh
             bw = float(p_stats[lbl, cv2.CC_STAT_WIDTH]) / gw
             bh = float(p_stats[lbl, cv2.CC_STAT_HEIGHT]) / gh
-            anchors.append({"nx": round(cx, 4), "ny": round(cy, 4), "nw": round(bw, 4), "nh": round(bh, 4), "area": area})
+            if area < 3 or bw > 0.55 or bh > 0.55:
+                continue
+            cx, cy = float(p_cent[lbl][0]) / gw, float(p_cent[lbl][1]) / gh
+            # Clamp individual hotspot box to sensible part footprint (8%..28%)
+            nw = max(0.08, min(0.28, bw * 1.45))
+            nh = max(0.08, min(0.28, bh * 1.45))
+            anchors.append({"nx": round(cx, 4), "ny": round(cy, 4), "nw": round(nw, 4), "nh": round(nh, 4), "area": area})
         # Sort top-to-bottom, left-to-right (natural Bandai runner numbering order!)
         anchors.sort(key=lambda a: (round(a["ny"] * 6), a["nx"]))
 
