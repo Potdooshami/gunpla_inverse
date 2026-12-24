@@ -311,6 +311,124 @@ def verify_kit_part_label_alignment(
     return errs
 
 
+def verify_kit_real_photo_alignment(
+    grade: str,
+    kit_id: str,
+    site_dist: Path | None = None,
+    min_mean_iou: float = 0.50,
+    min_runner_iou: float = 0.35,
+    max_rot_gain: float = 0.05,
+) -> tuple[float, list[str]]:
+    """Hard Real-Runner-Photo vs Bandai-Manual Alignment Gate:
+    Ensures every exported `refs/real_<rid>.webp` has the EXACT same orientation
+    (0°, not rotated 90°/180°/270°), exact bounding alignment, and zero foreign-runner
+    contamination compared to `refs/manual_<rid>.webp`!
+    """
+    import cv2
+    import numpy as np
+    from PIL import Image
+
+    dist = site_dist or (REPO_ROOT / "site" / "dist")
+    manifest_path = REPO_ROOT / "data" / "kits" / grade / kit_id / "parts_manifest.json"
+    if not manifest_path.exists():
+        return 0.0, [f"Missing parts_manifest.json for {grade}/{kit_id}"]
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    kdir = dist / "assets" / grade / kit_id
+
+    kd = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    ious: list[float] = []
+    errs: list[str] = []
+
+    for rid in manifest["runners"].keys():
+        pm = kdir / f"refs/manual_{rid}.webp"
+        pr = kdir / f"refs/real_{rid}.webp"
+        if not pm.exists() or not pr.exists():
+            errs.append(f"{grade}/{kit_id} Runner {rid}: missing manual or real webp")
+            continue
+
+        im_m = np.asarray(Image.open(pm).convert("L"), dtype=np.uint8)
+        im_r = np.asarray(Image.open(pr).convert("RGB"), dtype=np.uint8)
+        if im_r.shape[:2] != im_m.shape[:2]:
+            im_r = cv2.resize(im_r, (im_m.shape[1], im_m.shape[0]), interpolation=cv2.INTER_AREA)
+
+        # Locate exact runner foreground bbox inside the aligned #F2F4F8 canvas
+        mm_full = (im_m < 215).astype(np.uint8)
+        ys, xs = np.where(mm_full > 0)
+        if len(xs) < 20:
+            errs.append(f"{grade}/{kit_id} Runner {rid}: empty manual foreground")
+            continue
+        x0, x1 = int(xs.min()), int(xs.max()) + 1
+        y0, y1 = int(ys.min()), int(ys.max()) + 1
+        mm = mm_full[y0:y1, x0:x1]
+        rcrop = im_r[y0:y1, x0:x1]
+
+        # Extract real plastic runner foreground relative to Dalong studio table border INSIDE rcrop
+        border = np.concatenate([rcrop[0, :], rcrop[-1, :], rcrop[:, 0], rcrop[:, -1]], axis=0)
+        bg = np.median(border, axis=0).astype(np.float32)
+        diff = np.linalg.norm(rcrop.astype(np.float32) - bg, axis=2)
+        mr = (diff > 16.0).astype(np.uint8)
+        if mr.mean() < 0.20:
+            rgray = cv2.cvtColor(rcrop, cv2.COLOR_RGB2GRAY)
+            edges = cv2.Canny(rgray, 10, 30)
+            mr = np.maximum(mr, (cv2.dilate(edges, kd, iterations=1) > 0).astype(np.uint8))
+
+        mm_d = cv2.dilate(mm, kd)
+        mr_d = cv2.dilate(mr, kd)
+
+        def _score(a: np.ndarray, b: np.ndarray) -> float:
+            inter = int(np.logical_and(a > 0, b > 0).sum())
+            uni = int(np.logical_or(a > 0, b > 0).sum())
+            return (inter / uni) if uni > 0 else 0.0
+
+        iou0 = _score(mm_d, mr_d)
+        ious.append(iou0)
+        if iou0 < min_runner_iou:
+            errs.append(f"{grade}/{kit_id} Runner {rid}: Real-vs-Manual IoU={iou0:.3f} < {min_runner_iou:.2f}")
+
+        # Orientation lock: 0° must NOT be beaten by 90°/180°/270° rotation!
+        mh, mw = mm_d.shape
+        asp_m = mw / max(1.0, mh)
+        rot_labels = {1: "CCW90", 2: "180°", 3: "CW90"}
+        best_alt_name = ""
+        best_alt_score = 0.0
+        for k_rot, rname in rot_labels.items():
+            rot_mr = np.rot90(mr_d, k=k_rot)
+            asp_r = rot_mr.shape[1] / max(1.0, rot_mr.shape[0])
+            asp_compat = min(asp_r, asp_m) / max(asp_r, asp_m)
+            rot_res = cv2.resize(rot_mr, (mw, mh), interpolation=cv2.INTER_NEAREST)
+            sc = _score(mm_d, rot_res) * asp_compat
+            if sc > best_alt_score:
+                best_alt_score = sc
+                best_alt_name = rname
+        if best_alt_score - iou0 > max_rot_gain:
+            errs.append(
+                f"{grade}/{kit_id} Runner {rid}: real photo rotated relative to manual! "
+                f"cur(0°)={iou0:.3f} vs {best_alt_name}={best_alt_score:.3f}"
+            )
+
+        # Foreign-runner notch contamination check (e.g. red A2 inside blue A1's empty notch!)
+        qh, qw = mh // 2, mw // 2
+        if qh > 20 and qw > 20:
+            for qname, (sy, ey, sx, ex) in (
+                ("TL", (0, qh, 0, qw)),
+                ("TR", (0, qh, qw, mw)),
+                ("BL", (qh, mh, 0, qw)),
+                ("BR", (qh, mh, qw, mw)),
+            ):
+                m_dens = float(mm[sy:ey, sx:ex].mean())
+                r_dens = float((diff[sy:ey, sx:ex] > 28.0).mean())
+                if m_dens < 0.04 and r_dens > 0.18:
+                    errs.append(
+                        f"{grade}/{kit_id} Runner {rid}: foreign runner detected in empty manual {qname} notch "
+                        f"(manual={m_dens:.2%}, real={r_dens:.2%})"
+                    )
+
+    mean_iou = (sum(ious) / len(ious)) if ious else 0.0
+    if mean_iou < min_mean_iou:
+        errs.append(f"{grade}/{kit_id}: Mean Real-vs-Manual IoU={mean_iou:.3f} < {min_mean_iou:.2f}")
+    return mean_iou, errs
+
+
 def verify_all_kits() -> list[ParityResult]:
     results: list[ParityResult] = []
     for mp in sorted((REPO_ROOT / "data" / "kits").glob("*/*/parts_manifest.json")):

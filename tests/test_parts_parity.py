@@ -5,6 +5,7 @@ from __future__ import annotations
 from src.validation.parts_parity_gate import (
     verify_all_kits,
     verify_kit_part_label_alignment,
+    verify_kit_real_photo_alignment,
     verify_kit_runner_overlay_iou,
     verify_kit_web_refs,
 )
@@ -48,3 +49,14 @@ def test_all_kits_pass_part_label_hotspot_alignment_gate() -> None:
         if errs:
             label_failures.append(f"{r.kit_key}: " + "; ".join(errs[:5]))
     assert not label_failures, "Part-Label Hotspot Alignment Gate failed:\n" + "\n".join(label_failures)
+
+
+def test_all_kits_pass_real_photo_manual_alignment_gate() -> None:
+    results = verify_all_kits()
+    real_failures = []
+    for r in results:
+        grade, kit_id = r.kit_key.split("/")
+        mean_iou, errs = verify_kit_real_photo_alignment(grade, kit_id)
+        if errs:
+            real_failures.append(f"{r.kit_key} (mean IoU={mean_iou:.3f}): " + "; ".join(errs[:4]))
+    assert not real_failures, "Real-Photo vs Manual Alignment Gate failed:\n" + "\n".join(real_failures)

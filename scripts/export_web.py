@@ -95,6 +95,9 @@ def _align_ref_to_3d_canvas(
     dst_webp: Path,
     is_manual: bool = False,
     runner_id: str = "",
+    rot_cw_deg: int = 0,
+    mask_rects: list[tuple[float, float, float, float]] | None = None,
+    mask_dalong_watermark: bool = False,
 ) -> None:
     """Align Manual/Real runner image pixel-for-pixel onto the exact (W, H) & foreground bbox of 3D runner_ortho!"""
     import cv2
@@ -120,31 +123,50 @@ def _align_ref_to_3d_canvas(
     else:
         tx0, ty0, tx1, ty1 = 0, 0, tw, th
 
-    # 2. Extract tight foreground bbox of the reference (Manual CAD or Real Runner Photo)
+    # 2. Load reference, mask foreign runners / Dalong watermark, and rotate to match Bandai Manual CAD!
     ref_im = Image.open(src_ref).convert("RGB")
     rgb = np.array(ref_im)
     rh, rw = rgb.shape[:2]
-    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    bg_raw = np.median(np.concatenate([rgb[0, :, :], rgb[-1, :, :], rgb[:, 0, :], rgb[:, -1, :]], axis=0), axis=0).astype(np.uint8)
 
-    # Mask out stray neighboring SB-13 pink runner in upper-right corner of real Runner A photo!
+    if mask_dalong_watermark:
+        rgb[: int(rh * 0.055), int(rw * 0.84) :] = bg_raw
+    if mask_rects:
+        for mx0, my0, mx1, my1 in mask_rects:
+            rgb[int(rh * my0) : int(rh * my1), int(rw * mx0) : int(rw * mx1)] = bg_raw
+
+    # Mask out stray neighboring SB-13 pink runner in upper-right corner of real Runner A photo (h191)
     if not is_manual and runner_id == "A":
         bg_med = np.median(rgb[0, :40, :], axis=0).astype(np.uint8)
         rgb[: int(rh * 0.145), int(rw * 0.42) :] = bg_med
-        gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+
+    if rot_cw_deg in (90, 180, 270):
+        k_ccw = (360 - rot_cw_deg) // 90
+        rgb = np.ascontiguousarray(np.rot90(rgb, k=k_ccw))
+        rh, rw = rgb.shape[:2]
+
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
 
     if is_manual:
         mask = (gray < 226).astype(np.uint8)
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, k)
     else:
         bg = np.median(np.concatenate([rgb[0, :, :], rgb[-1, :, :], rgb[:, 0, :], rgb[:, -1, :]], axis=0), axis=0)
         diff = np.linalg.norm(rgb.astype(np.float32) - bg.astype(np.float32), axis=2)
-        mask = (diff > 15.0).astype(np.uint8)
-        if mask.mean() < 0.22:
-            edges = cv2.Canny(gray, 24, 72)
-            mask = np.maximum(mask, (edges > 0).astype(np.uint8))
-
-    # Keep only meaningful foreground (remove tiny isolated dust pixels)
-    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, k)
+        mask = (diff > 16.0).astype(np.uint8)
+        if mask.mean() < 0.20:
+            edges = cv2.Canny(gray, 12, 36)
+            ke = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+            mask = np.maximum(mask, (cv2.dilate(edges, ke, iterations=1) > 0).astype(np.uint8))
+        # Keep only main connected plastic runner components (drop tiny studio dust specks)
+        num_l, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+        if num_l > 1:
+            max_a = max(int(stats[lbl, cv2.CC_STAT_AREA]) for lbl in range(1, num_l))
+            min_keep = max(25, int(max_a * 0.02))
+            for lbl in range(1, num_l):
+                if stats[lbl, cv2.CC_STAT_AREA] < min_keep:
+                    mask[labels == lbl] = 0
     ys, xs = np.where(mask > 0)
     if len(xs) >= 20:
         sx0, sx1 = int(xs.min()), int(xs.max()) + 1
@@ -536,33 +558,34 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
         runners_summary: list[dict[str, Any]] = []
         raw_k = REPO_ROOT / "data" / "raw" / extra_grade / extra_id
 
-        # Exact manual Parts List & real runner photo crop specs per kit:
-        # (manual_rel, (x0,y0,x1,y1)), (real_rel, (x0,y0,x1,y1))
-        EXTRA_RUNNER_REFS: dict[str, dict[str, tuple[tuple[str, tuple[float, float, float, float]], tuple[str, tuple[float, float, float, float]]]]] = {
+        # Exact manual Parts List & real runner photo crop + verified orientation specs per kit:
+        # manual: (rel_path, (x0,y0,x1,y1))
+        # real:   (rel_path, (x0,y0,x1,y1), rot_cw_deg, foreign_mask_rects, mask_dalong_watermark)
+        EXTRA_RUNNER_REFS: dict[str, dict[str, tuple[tuple[str, tuple[float, float, float, float]], tuple[str, tuple[float, float, float, float], int, list[tuple[float, float, float, float]], bool]]]] = {
             "h192": {
-                "A1": (("manual/h192_m0004.JPG", (0.030, 0.415, 0.168, 0.556)), ("runners/h192_r05.jpg", (0.02, 0.30, 0.96, 0.98))),
-                "A2": (("manual/h192_m0004.JPG", (0.180, 0.415, 0.265, 0.495)), ("runners/h192_r05.jpg", (0.48, 0.14, 0.96, 0.54))),
-                "B1": (("manual/h192_m0004.JPG", (0.305, 0.402, 0.568, 0.530)), ("runners/h192_r03.jpg", (0.02, 0.02, 0.98, 0.98))),
-                "B2": (("manual/h192_m0004.JPG", (0.582, 0.402, 0.758, 0.530)), ("runners/h192_r04.jpg", (0.02, 0.02, 0.98, 0.98))),
-                "C":  (("manual/h192_m0004.JPG", (0.030, 0.576, 0.265, 0.686)), ("runners/h192_r01.jpg", (0.02, 0.02, 0.98, 0.98))),
-                "D":  (("manual/h192_m0004.JPG", (0.282, 0.576, 0.506, 0.686)), ("runners/h192_r02.jpg", (0.02, 0.02, 0.98, 0.98))),
-                "E1": (("manual/h192_m0004.JPG", (0.542, 0.568, 0.678, 0.692)), ("runners/h192_r06.jpg", (0.02, 0.02, 0.98, 0.98))),
-                "E2": (("manual/h192_m0004.JPG", (0.715, 0.602, 0.815, 0.684)), ("runners/h192_r07.jpg", (0.02, 0.02, 0.58, 0.72))),
-                "F1": (("manual/h192_m0004.JPG", (0.892, 0.362, 0.946, 0.404)), ("runners/h192_r05.jpg", (0.08, 0.04, 0.30, 0.28))),
-                "F2": (("manual/h192_m0004.JPG", (0.888, 0.428, 0.948, 0.468)), ("runners/h192_r05.jpg", (0.28, 0.04, 0.54, 0.28))),
-                "SB-13": (("manual/h192_m0004.JPG", (0.778, 0.505, 0.928, 0.550)), ("runners/h192_r07.jpg", (0.04, 0.72, 0.60, 0.98))),
-                "PC-002": (("manual/h192_m0004.JPG", (0.858, 0.594, 0.942, 0.684)), ("runners/h192_r07.jpg", (0.56, 0.04, 0.96, 0.48))),
+                "A1":     (("manual/h192_m0004.JPG", (0.030, 0.415, 0.168, 0.556)), ("runners/h192_r05.jpg", (0.02, 0.27, 0.94, 0.96), 90, [(0.49, 0.00, 1.00, 0.42)], False)),
+                "A2":     (("manual/h192_m0004.JPG", (0.180, 0.415, 0.265, 0.495)), ("runners/h192_r05.jpg", (0.51, 0.09, 0.96, 0.54), 90, [], False)),
+                "B1":     (("manual/h192_m0004.JPG", (0.305, 0.402, 0.568, 0.530)), ("runners/h192_r03.jpg", (0.052, 0.015, 0.985, 0.965), 180, [], True)),
+                "B2":     (("manual/h192_m0004.JPG", (0.582, 0.402, 0.758, 0.530)), ("runners/h192_r04.jpg", (0.02, 0.02, 0.98, 0.98), 0, [], True)),
+                "C":      (("manual/h192_m0004.JPG", (0.030, 0.576, 0.265, 0.686)), ("runners/h192_r01.jpg", (0.02, 0.02, 0.98, 0.98), 0, [], True)),
+                "D":      (("manual/h192_m0004.JPG", (0.282, 0.576, 0.506, 0.686)), ("runners/h192_r02.jpg", (0.015, 0.02, 0.985, 0.965), 180, [], True)),
+                "E1":     (("manual/h192_m0004.JPG", (0.542, 0.568, 0.678, 0.692)), ("runners/h192_r06.jpg", (0.03, 0.02, 0.975, 0.97), 90, [], True)),
+                "E2":     (("manual/h192_m0004.JPG", (0.715, 0.602, 0.815, 0.684)), ("runners/h192_r07.jpg", (0.02, 0.02, 0.56, 0.70), 270, [], False)),
+                "F1":     (("manual/h192_m0004.JPG", (0.892, 0.362, 0.946, 0.404)), ("runners/h192_r05.jpg", (0.11, 0.05, 0.29, 0.25), 0, [], False)),
+                "F2":     (("manual/h192_m0004.JPG", (0.888, 0.428, 0.948, 0.468)), ("runners/h192_r05.jpg", (0.30, 0.04, 0.52, 0.25), 0, [], False)),
+                "SB-13":  (("manual/h192_m0004.JPG", (0.778, 0.505, 0.928, 0.550)), ("runners/h192_r07.jpg", (0.05, 0.73, 0.58, 0.96), 0, [], False)),
+                "PC-002": (("manual/h192_m0004.JPG", (0.858, 0.594, 0.942, 0.684)), ("runners/h192_r07.jpg", (0.56, 0.05, 0.97, 0.44), 90, [], False)),
             },
             "wmh26": {
-                "A":  (("manual/wmh26m_0003.jpg", (0.088, 0.468, 0.264, 0.640)), ("runners/wmh26_r04.jpg", (0.02, 0.02, 0.98, 0.98))),
-                "B":  (("manual/wmh26m_0003.jpg", (0.268, 0.468, 0.440, 0.640)), ("runners/wmh26_r05.jpg", (0.02, 0.02, 0.98, 0.98))),
-                "C":  (("manual/wmh26m_0003.jpg", (0.448, 0.468, 0.630, 0.640)), ("runners/wmh26_r01.jpg", (0.02, 0.02, 0.98, 0.98))),
-                "D1": (("manual/wmh26m_0003.jpg", (0.640, 0.482, 0.802, 0.634)), ("runners/wmh26_r03.jpg", (0.02, 0.02, 0.98, 0.98))),
-                "D2": (("manual/wmh26m_0003.jpg", (0.808, 0.482, 0.964, 0.634)), ("runners/wmh26_r02.jpg", (0.02, 0.02, 0.98, 0.98))),
-                "E":  (("manual/wmh26m_0003.jpg", (0.090, 0.662, 0.232, 0.728)), ("runners/wmh26_r06.jpg", (0.02, 0.04, 0.47, 0.72))),
-                "F":  (("manual/wmh26m_0003.jpg", (0.354, 0.654, 0.422, 0.728)), ("runners/wmh26_r06.jpg", (0.66, 0.72, 0.96, 0.98))),
-                "BA-0": (("manual/wmh26m_0003.jpg", (0.532, 0.658, 0.678, 0.708)), ("runners/wmh26_r06.jpg", (0.48, 0.04, 0.96, 0.36))),
-                "SB-9": (("manual/wmh26m_0003.jpg", (0.208, 0.738, 0.415, 0.784)), ("runners/wmh26_r06.jpg", (0.04, 0.74, 0.66, 0.98))),
+                "A":    (("manual/wmh26m_0003.jpg", (0.088, 0.468, 0.264, 0.640)), ("runners/wmh26_r04.jpg", (0.02, 0.02, 0.98, 0.98), 90, [], True)),
+                "B":    (("manual/wmh26m_0003.jpg", (0.268, 0.468, 0.440, 0.640)), ("runners/wmh26_r05.jpg", (0.02, 0.02, 0.965, 0.98), 270, [], True)),
+                "C":    (("manual/wmh26m_0003.jpg", (0.448, 0.468, 0.630, 0.640)), ("runners/wmh26_r01.jpg", (0.02, 0.02, 0.98, 0.98), 90, [], True)),
+                "D1":   (("manual/wmh26m_0003.jpg", (0.640, 0.482, 0.802, 0.634)), ("runners/wmh26_r03.jpg", (0.02, 0.02, 0.945, 0.98), 270, [], True)),
+                "D2":   (("manual/wmh26m_0003.jpg", (0.808, 0.482, 0.964, 0.634)), ("runners/wmh26_r02.jpg", (0.02, 0.02, 0.940, 0.98), 270, [], True)),
+                "E":    (("manual/wmh26m_0003.jpg", (0.090, 0.662, 0.232, 0.728)), ("runners/wmh26_r06.jpg", (0.03, 0.04, 0.45, 0.74), 270, [], False)),
+                "F":    (("manual/wmh26m_0003.jpg", (0.354, 0.654, 0.422, 0.728)), ("runners/wmh26_r06.jpg", (0.768, 0.73, 0.96, 0.94), 90, [], False)),
+                "BA-0": (("manual/wmh26m_0003.jpg", (0.532, 0.658, 0.678, 0.708)), ("runners/wmh26_r06.jpg", (0.52, 0.05, 0.94, 0.34), 0, [], False)),
+                "SB-9": (("manual/wmh26m_0003.jpg", (0.208, 0.738, 0.415, 0.784)), ("runners/wmh26_r06.jpg", (0.07, 0.74, 0.65, 0.97), 0, [], False)),
             },
         }
 
@@ -577,8 +600,11 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
             if png_p.exists():
                 _to_webp(png_p, r_dst / f"runner_{rid}.webp", max_dim=900, quality=86)
                 if include_ref_crops and rid in kit_ref_map:
-                    (m_rel, m_box), (r_rel, r_box) = kit_ref_map[rid]
-                    for kind, rel_p, box in (("manual", m_rel, m_box), ("real", r_rel, r_box)):
+                    (m_rel, m_box), (r_rel, r_box, r_rot, r_masks, r_wm) = kit_ref_map[rid]
+                    for kind, rel_p, box, rot_deg, f_masks, has_wm in (
+                        ("manual", m_rel, m_box, 0, [], False),
+                        ("real", r_rel, r_box, r_rot, r_masks, r_wm),
+                    ):
                         src_img_p = raw_k / rel_p
                         if src_img_p.exists():
                             with Image.open(src_img_p) as rim:
@@ -591,6 +617,9 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
                                 png_p,
                                 refs_k_dst / f"{kind}_{rid}.webp",
                                 is_manual=(kind == "manual"),
+                                rot_cw_deg=rot_deg,
+                                mask_rects=f_masks,
+                                mask_dalong_watermark=has_wm,
                             )
                             tmp_crop.unlink(missing_ok=True)
             runners_summary.append({"id": rid, "count": len(rp_data.get(rid, {}).get("parts", []))})
@@ -698,6 +727,7 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
     from src.validation.parts_parity_gate import (
         verify_kit_part_label_alignment,
         verify_kit_parts_parity,
+        verify_kit_real_photo_alignment,
         verify_kit_runner_overlay_iou,
         verify_kit_web_refs,
     )
@@ -727,6 +757,11 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
                 parity_failures.append(f"{g_id}/{k_id} part-label alignment: " + "; ".join(label_errs[:4]))
             else:
                 print(f"[PART_LABEL_GATE] PASS {g_id}/{k_id}: 100% of part-code hotspots verified 1:1 against Bandai numbers")
+            mean_real_iou, real_errs = verify_kit_real_photo_alignment(g_id, k_id, site_dist=SITE_DIST)
+            if real_errs:
+                parity_failures.append(f"{g_id}/{k_id} real-vs-manual (mean IoU={mean_real_iou:.3f}): " + "; ".join(real_errs[:4]))
+            else:
+                print(f"[REAL_PHOTO_GATE] PASS {g_id}/{k_id}: Mean Real-vs-Manual IoU={mean_real_iou:.3f} >= 0.50 (0° orientation locked)")
     if parity_failures:
         raise RuntimeError("PARTS-LIST PARITY GATE FAILED — Refusing to export mismatched kits:\n  " + "\n  ".join(parity_failures))
 
