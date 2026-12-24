@@ -621,6 +621,24 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
         json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8"
     )
 
+    # 9. HARD PARTS-LIST PARITY GATE: Refuse to finish export if ANY kit mismatches its official Bandai Parts List!
+    import sys as _sys
+    if str(REPO_ROOT) not in _sys.path:
+        _sys.path.insert(0, str(REPO_ROOT))
+    from src.validation.parts_parity_gate import verify_kit_parts_parity
+
+    parity_failures: list[str] = []
+    for k_entry in catalog["kits"]:
+        g_id, k_id = k_entry["id"].split("/")
+        rp_file = SITE_DIST / "assets" / g_id / k_id / "runner_parts.json"
+        res = verify_kit_parts_parity(g_id, k_id, runner_parts_path=rp_file)
+        if not res.passed:
+            parity_failures.append(f"{res.kit_key} ({res.actual_total}/{res.expected_total}): " + "; ".join(res.errors[:4]))
+        else:
+            print(f"[PARITY_GATE] PASS {res.kit_key}: {res.actual_total}/{res.expected_total} official Bandai parts verified 1:1")
+    if parity_failures:
+        raise RuntimeError("PARTS-LIST PARITY GATE FAILED — Refusing to export mismatched kits:\n  " + "\n  ".join(parity_failures))
+
     # Summary stats
     total_bytes = sum(p.stat().st_size for p in SITE_DIST.rglob("*") if p.is_file())
     max_file = max((p for p in SITE_DIST.rglob("*") if p.is_file()), key=lambda p: p.stat().st_size)

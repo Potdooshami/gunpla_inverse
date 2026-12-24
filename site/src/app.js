@@ -994,7 +994,7 @@ function loadKit(kitId, isInitial = false) {
   clearIncomingPartLabels();
 
   // Fetch kit manual steps + runner parts metadata
-  fetch(`${activeKitBase}/manual_steps.json?v=20`)
+  fetch(`${activeKitBase}/manual_steps.json?v=22`)
     .then(r => r.ok ? r.json() : null)
     .then(d => {
       if (myToken !== loadToken || !d || !Array.isArray(d.beats)) return;
@@ -1018,7 +1018,7 @@ function loadKit(kitId, isInitial = false) {
     })
     .catch(() => {});
 
-  fetch(`${activeKitBase}/runner_parts.json?v=20`)
+  fetch(`${activeKitBase}/runner_parts.json?v=22`)
     .then(r => r.ok ? r.json() : null)
     .then(d => {
       if (myToken !== loadToken || !d) return;
@@ -1114,7 +1114,7 @@ function loadKit(kitId, isInitial = false) {
 }
 
 // Bootstrap Multi-Kit Catalog then load selected kit
-fetch("/assets/kit_catalog.json?v=20")
+fetch("/assets/kit_catalog.json?v=22")
   .then(r => r.ok ? r.json() : null)
   .then(cat => {
     if (cat && Array.isArray(cat.kits) && cat.kits.length > 0) {

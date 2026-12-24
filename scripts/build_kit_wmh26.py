@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.kit_builder_core import build_and_export_kit
+from scripts.kit_builder_core import build_and_export_kit, complete_parts_from_manifest
 
 
 def _build_arm_parts(side: str, major: int, f0: int) -> list[dict]:
@@ -18,10 +18,16 @@ def _build_arm_parts(side: str, major: int, f0: int) -> list[dict]:
     sh_bone = f"JNT_full_shoulder_{side.lower()}"
     el_bone = f"JNT_full_elbow_{side.lower()}"
     run_w = "D1" if side == "R" else "D2"
+    sh_code = "D1-1" if side == "R" else "D2-27"
+    sh_vent_code = "B-2" if side == "R" else "B-3"
+    bicep_code = "D1-5" if side == "R" else "D2-29"
+    elbow_code = "B-6" if side == "R" else "B-7"
+    forearm_code = "D1-9" if side == "R" else "D2-31"
+    hand_code = "B-10" if side == "R" else "B-11"
     return [
         # Calibarn angular layered white shoulder pauldrons with dark recessed vents
         {
-            "id": f"SH_ARMOR_{side}", "code": f"{run_w}-1", "runner": run_w,
+            "id": f"SH_ARMOR_{side}", "code": sh_code, "runner": run_w,
             "name": f"Calibarn Layered Shoulder Pauldron ({side})",
             "mat": "ps_white", "sub": sub, "bone": sh_bone,
             "pos": (s * 19.8, 0.0, 96.0), "hover": (s * 16, 0, 14),
@@ -32,7 +38,7 @@ def _build_arm_parts(side: str, major: int, f0: int) -> list[dict]:
             ],
         },
         {
-            "id": f"SH_VENT_{side}", "code": "B-2", "runner": "B",
+            "id": f"SH_VENT_{side}", "code": sh_vent_code, "runner": "B",
             "name": f"Shoulder Dark Inner Accent ({side})",
             "mat": "ps_dark_grey", "sub": sub, "bone": sh_bone,
             "pos": (s * 24.5, 5.2, 98.0), "hover": (s * 10, 10, 8),
@@ -42,7 +48,7 @@ def _build_arm_parts(side: str, major: int, f0: int) -> list[dict]:
             ],
         },
         {
-            "id": f"BICEP_{side}", "code": f"{run_w}-5", "runner": run_w,
+            "id": f"BICEP_{side}", "code": bicep_code, "runner": run_w,
             "name": f"Sleek Upper Arm Armor ({side})",
             "mat": "ps_white", "sub": sub, "bone": sh_bone,
             "pos": (s * 20.0, 0.0, 84.0), "hover": (s * 14, 0, 0),
@@ -52,7 +58,7 @@ def _build_arm_parts(side: str, major: int, f0: int) -> list[dict]:
             ],
         },
         {
-            "id": f"ELBOW_{side}", "code": "B-6", "runner": "B",
+            "id": f"ELBOW_{side}", "code": elbow_code, "runner": "B",
             "name": f"RLM75 Violet-Grey Elbow Joint ({side})",
             "mat": "ps_dark_grey", "sub": sub, "bone": el_bone,
             "pos": (s * 20.6, 0.0, 75.0), "hover": (s * 12, 0, -8),
@@ -63,7 +69,7 @@ def _build_arm_parts(side: str, major: int, f0: int) -> list[dict]:
             ],
         },
         {
-            "id": f"FOREARM_{side}", "code": f"{run_w}-9", "runner": run_w,
+            "id": f"FOREARM_{side}", "code": forearm_code, "runner": run_w,
             "name": f"Calibarn Forearm Armor ({side})",
             "mat": "ps_white", "sub": sub, "bone": el_bone,
             "pos": (s * 21.0, 0.0, 62.5), "hover": (s * 14, 6, -8),
@@ -74,7 +80,7 @@ def _build_arm_parts(side: str, major: int, f0: int) -> list[dict]:
             ],
         },
         {
-            "id": f"HAND_{side}", "code": "B-10", "runner": "B",
+            "id": f"HAND_{side}", "code": hand_code, "runner": "B",
             "name": f"Manipulator Hand ({side})",
             "mat": "ps_dark_grey", "sub": sub, "bone": el_bone,
             "pos": (s * 21.2, 0.8, 51.0), "hover": (0, 0, -14),
@@ -93,10 +99,15 @@ def _build_leg_parts(side: str, major: int, f0: int) -> list[dict]:
     kn_bone = f"JNT_full_knee_{side.lower()}"
     an_bone = f"JNT_full_ankle_{side.lower()}"
     run_w = "D1" if side == "R" else "D2"
+    thigh_code = "D1-15" if side == "R" else "D2-37"
+    permet_code = "E-2" if side == "R" else "E-3"
+    knee_code = "B-14" if side == "R" else "B-15"
+    shin_code = "D1-20" if side == "R" else "D2-40"
+    ankle_code = "D1-24" if side == "R" else "D2-43"
     return [
         # Sculpted WfM Witch Thigh + Smoked/Rainbow Permet Shell Unit inset!
         {
-            "id": f"THIGH_{side}", "code": f"{run_w}-15", "runner": run_w,
+            "id": f"THIGH_{side}", "code": thigh_code, "runner": run_w,
             "name": f"Sculpted Witch Thigh Armor ({side})",
             "mat": "ps_white", "sub": sub, "bone": hp_bone,
             "pos": (s * 10.6, 0.0, 47.5), "hover": (s * 12, 8, 8),
@@ -106,7 +117,7 @@ def _build_leg_parts(side: str, major: int, f0: int) -> list[dict]:
             ],
         },
         {
-            "id": f"THIGH_PERMET_{side}", "code": "E-3", "runner": "E",
+            "id": f"THIGH_PERMET_{side}", "code": permet_code, "runner": "E",
             "name": f"Thigh Permet Score 8 Shell Unit ({side})",
             "mat": "clear_rainbow", "sub": sub, "bone": hp_bone,
             "pos": (s * 10.6, 6.8, 49.5), "hover": (0, 14, 4),
@@ -117,7 +128,7 @@ def _build_leg_parts(side: str, major: int, f0: int) -> list[dict]:
         },
         # Double-hinge knee + slender white shin
         {
-            "id": f"KNEE_{side}", "code": "B-14", "runner": "B",
+            "id": f"KNEE_{side}", "code": knee_code, "runner": "B",
             "name": f"Double-Hinge Knee Frame ({side})",
             "mat": "ps_dark_grey", "sub": sub, "bone": kn_bone,
             "pos": (s * 10.8, 0.0, 35.0), "hover": (s * 10, 0, 0),
@@ -128,7 +139,7 @@ def _build_leg_parts(side: str, major: int, f0: int) -> list[dict]:
             ],
         },
         {
-            "id": f"SHIN_{side}", "code": f"{run_w}-20", "runner": run_w,
+            "id": f"SHIN_{side}", "code": shin_code, "runner": run_w,
             "name": f"Sleek Tapered Shin & Calf Armor ({side})",
             "mat": "ps_white", "sub": sub, "bone": kn_bone,
             "pos": (s * 11.0, -0.4, 21.0), "hover": (s * 12, -10, -4),
@@ -140,7 +151,7 @@ def _build_leg_parts(side: str, major: int, f0: int) -> list[dict]:
         },
         # High-Maneuverability Pointed Terracotta-Red Witch Foot!
         {
-            "id": f"ANKLE_{side}", "code": f"{run_w}-24", "runner": run_w,
+            "id": f"ANKLE_{side}", "code": ankle_code, "runner": run_w,
             "name": f"White Ankle Clog & Heel Thruster ({side})",
             "mat": "ps_white", "sub": sub, "bone": an_bone,
             "pos": (s * 11.0, 1.0, 8.8), "hover": (0, 10, 6),
@@ -150,7 +161,7 @@ def _build_leg_parts(side: str, major: int, f0: int) -> list[dict]:
             ],
         },
         {
-            "id": f"FOOT_{side}", "code": "A-1", "runner": "A",
+            "id": f"FOOT_{side}", "code": "A-3", "runner": "A",
             "name": f"Terracotta High-Maneuverability Foot ({side})",
             "mat": "ps_red", "sub": sub, "bone": an_bone,
             "pos": (s * 11.0, 4.2, 3.0), "hover": (0, 0, -14),
@@ -198,7 +209,7 @@ def main() -> None:
             ],
         },
         {
-            "id": "WAIST_RING_R", "code": "A-3", "runner": "A",
+            "id": "WAIST_RING_R", "code": "A-2", "runner": "A",
             "name": "Terracotta Burnt-Red Abdomen Accent",
             "mat": "ps_red", "sub": "body", "bone": "JNT_full_waist",
             "pos": (0.0, 0.5, 72.2), "hover": (0, 14, -6),
@@ -208,7 +219,7 @@ def main() -> None:
             ],
         },
         {
-            "id": "BACKPACK", "code": "D2-10", "runner": "D2",
+            "id": "BACKPACK", "code": "D2-34", "runner": "D2",
             "name": "Calibarn Twin-Thruster Witch Backpack",
             "mat": "ps_white", "sub": "body", "bone": "JNT_full_waist",
             "pos": (0.0, -11.5, 92.5), "hover": (0, -24, 8),
@@ -255,7 +266,7 @@ def main() -> None:
             ],
         },
         {
-            "id": "HEAD_CHIN", "code": "A-2", "runner": "A",
+            "id": "HEAD_CHIN", "code": "A-1", "runner": "A",
             "name": "Terracotta Chin Guard & Forehead Crest",
             "mat": "ps_red", "sub": "head", "bone": "JNT_full_neck",
             "pos": (0.0, 7.8, 103.5), "hover": (0, 12, -8),
@@ -287,7 +298,7 @@ def main() -> None:
             ],
         },
         {
-            "id": "WAIST_ARMOR", "code": "D1-28", "runner": "D1",
+            "id": "WAIST_ARMOR", "code": "D1-25", "runner": "D1",
             "name": "Calibarn Central Codpiece & Rear Armor",
             "mat": "ps_white", "sub": "waist", "bone": "JNT_full_root",
             "pos": (0.0, 0.5, 62.5), "hover": (0, 16, 4),
@@ -298,7 +309,7 @@ def main() -> None:
             ],
         },
         {
-            "id": "SKIRT_F_R", "code": "D1-29", "runner": "D1",
+            "id": "SKIRT_F_R", "code": "D1-26", "runner": "D1",
             "name": "Compact Front Hip Flap (R)",
             "mat": "ps_white", "sub": "waist", "bone": "JNT_full_skirt_f_r",
             "pos": (-8.0, 7.6, 61.0), "hover": (-8, 14, 0),
@@ -308,7 +319,7 @@ def main() -> None:
             ],
         },
         {
-            "id": "SKIRT_F_L", "code": "D2-29", "runner": "D2",
+            "id": "SKIRT_F_L", "code": "D2-45", "runner": "D2",
             "name": "Compact Front Hip Flap (L)",
             "mat": "ps_white", "sub": "waist", "bone": "JNT_full_skirt_f_l",
             "pos": (8.0, 7.6, 61.0), "hover": (8, 14, 0),
@@ -342,7 +353,7 @@ def main() -> None:
             ],
         },
         {
-            "id": "BROOM_QUADRA", "code": "C-3", "runner": "C",
+            "id": "BROOM_QUADRA", "code": "C-7", "runner": "C",
             "name": "Quadra Thruster 4-Way Witch Broom Fins",
             "mat": "ps_white", "sub": "rifle", "bone": "JNT_full_elbow_r",
             "pos": (-22.5, -26.5, 57.0), "rot": (-12, 0, 0), "hover": (0, -24, 10),
@@ -406,8 +417,8 @@ def main() -> None:
         "kit_id": "wmh26",
         "name_ko": "X-EX01 건담 캘리번",
         "name_en": "X-EX01 Gundam Calibarn",
-        "subtitle_ko": "HG 수성의 마녀 #26 · 1/144 · 배리어블 로드 라이플 · 에스커천 · 14관절",
-        "subtitle_en": "HG WfM #26 · 1/144 · Variable Rod Rifle · Escutcheon · 14-Joint Rig",
+        "subtitle_ko": "HG 수성의 마녀 #26 · 1/144 · 149개 1:1 부품 · 9개 런너 · 14관절",
+        "subtitle_en": "HG WfM #26 · 1/144 · 149 1:1 Parts · 9 Runners · 14-Joint Rig",
         "dalong_url": "https://www.dalong.net/reviews/hg/wmh26/wmh26_p.htm",
         "materials": {
             "ps_white": {"label": "Bandai PS Calibarn Pure White", "hex": "#F2F3F6", "roughness": 0.26, "metallic": 0.02},
@@ -415,15 +426,19 @@ def main() -> None:
             "ps_red": {"label": "Bandai PS Terracotta Red", "hex": "#B84232", "roughness": 0.30, "metallic": 0.04},
             "clear_rainbow": {"label": "Bandai In-Mold Permet Score 8", "hex": "#4CE8FF", "roughness": 0.10, "metallic": 0.22, "emission": 1.35},
             "clear_green": {"label": "Bandai Clear Emerald Sensor", "hex": "#2AE588", "roughness": 0.14, "metallic": 0.0, "emission": 1.65},
+            "clear_blue": {"label": "Bandai Clear Blue Beam Saber", "hex": "#45A8FF", "roughness": 0.14, "metallic": 0.0, "emission": 1.25},
+            "clear_stand": {"label": "Bandai Clear Display Stand PS", "hex": "#DCE8F6", "roughness": 0.12, "metallic": 0.02},
         },
         "runners": [
-            {"id": "A", "mat": "ps_red", "fw": 165, "fh": 125},
-            {"id": "B", "mat": "ps_dark_grey", "fw": 175, "fh": 135},
-            {"id": "C", "mat": "ps_white", "fw": 185, "fh": 140},
-            {"id": "D1", "mat": "ps_white", "fw": 185, "fh": 140},
-            {"id": "D2", "mat": "ps_white", "fw": 175, "fh": 135},
+            {"id": "A", "mat": "ps_red", "fw": 190, "fh": 165},
+            {"id": "B", "mat": "ps_dark_grey", "fw": 195, "fh": 165},
+            {"id": "C", "mat": "ps_white", "fw": 200, "fh": 165},
+            {"id": "D1", "mat": "ps_white", "fw": 195, "fh": 160},
+            {"id": "D2", "mat": "ps_white", "fw": 185, "fh": 155},
             {"id": "E", "mat": "clear_rainbow", "fw": 145, "fh": 115},
-            {"id": "F", "mat": "clear_rainbow", "fw": 140, "fh": 110},
+            {"id": "F", "mat": "clear_rainbow", "fw": 100, "fh": 90},
+            {"id": "BA-0", "mat": "clear_stand", "fw": 145, "fh": 95},
+            {"id": "SB-9", "mat": "clear_blue", "fw": 150, "fh": 60},
         ],
         "color_zones": [
             {"key": "MAT_ps_white", "short": "w", "ko": "퓨어 화이트 장갑", "en": "Pure White Armor", "def": "#F2F3F6"},
@@ -440,7 +455,16 @@ def main() -> None:
             {"id": "gund_gold", "ko": "건드암 골드", "en": "Gund-Arm Gold", "c": {"w": "#222530", "g": "#14161D", "r": "#D4A637", "p": "#FFE066", "e": "#00E5FF"}, "rough": 0.22, "metal": 0.32},
             {"id": "ecopla", "ko": "에코프라 네온", "en": "Ecopla Neon", "c": {"w": "#181A1F", "g": "#2A2F3A", "r": "#1F242D", "p": "#00E5FF", "e": "#00FF9C"}, "rough": 0.24, "metal": 0.22},
         ],
-        "parts": parts,
+        "parts": complete_parts_from_manifest(
+            "hg",
+            "wmh26",
+            parts,
+            runner_default_mat={
+                "A": "ps_dark_grey", "B": "ps_dark_grey", "C": "ps_white",
+                "D1": "ps_white", "D2": "ps_white", "E": "clear_rainbow",
+                "F": "clear_rainbow", "BA-0": "clear_stand", "SB-9": "clear_blue",
+            },
+        ),
         "beats": beats,
     }
     build_and_export_kit(kit_cfg)

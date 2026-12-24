@@ -1,0 +1,124 @@
+"""Hard Parts-List Parity Gate: enforces 100% 1:1 runner & part-count parity
+between every built kit and its official Bandai manual Parts List manifest.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from collections import Counter
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+@dataclass
+class ParityResult:
+    kit_key: str
+    passed: bool
+    expected_total: int
+    actual_total: int
+    errors: list[str] = field(default_factory=list)
+
+
+def verify_kit_parts_parity(
+    grade: str,
+    kit_id: str,
+    runner_parts_path: Path | None = None,
+) -> ParityResult:
+    kit_key = f"{grade}/{kit_id}"
+    manifest_path = REPO_ROOT / "data" / "kits" / grade / kit_id / "parts_manifest.json"
+    if not manifest_path.exists():
+        return ParityResult(
+            kit_key=kit_key,
+            passed=False,
+            expected_total=0,
+            actual_total=0,
+            errors=[f"Missing official Bandai parts manifest: {manifest_path}"],
+        )
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    expected_runners: dict[str, Any] = manifest["runners"]
+    expected_total = int(manifest["total_parts"])
+
+    if runner_parts_path is None:
+        # Check outputs/<grade>/<kit>/runner_parts.json first, fallback to site/dist
+        cand1 = REPO_ROOT / "outputs" / grade / kit_id / "runner_parts.json"
+        cand2 = REPO_ROOT / "site" / "dist" / "assets" / grade / kit_id / "runner_parts.json"
+        runner_parts_path = cand1 if cand1.exists() else cand2
+
+    if not runner_parts_path.exists():
+        return ParityResult(
+            kit_key=kit_key,
+            passed=False,
+            expected_total=expected_total,
+            actual_total=0,
+            errors=[f"Missing built runner_parts.json: {runner_parts_path}"],
+        )
+
+    built = json.loads(runner_parts_path.read_text(encoding="utf-8"))
+    errors: list[str] = []
+
+    exp_rids = set(expected_runners.keys())
+    act_rids = set(built.keys())
+    if exp_rids != act_rids:
+        missing_r = sorted(exp_rids - act_rids)
+        extra_r = sorted(act_rids - exp_rids)
+        if missing_r:
+            errors.append(f"Missing runners: {missing_r}")
+        if extra_r:
+            errors.append(f"Unexpected extra runners: {extra_r}")
+
+    actual_total = 0
+    for rid, rspec in expected_runners.items():
+        if rid not in built:
+            continue
+        act_parts = built[rid].get("parts", [])
+        actual_total += len(act_parts)
+        exp_cnt = int(rspec["expected_count"])
+        if len(act_parts) != exp_cnt:
+            errors.append(f"Runner {rid}: expected {exp_cnt} parts, got {len(act_parts)}")
+        exp_counter = Counter(rspec["codes"])
+        act_counter = Counter(p.get("code", "") for p in act_parts)
+        if exp_counter != act_counter:
+            missing_c = list((exp_counter - act_counter).elements())
+            extra_c = list((act_counter - exp_counter).elements())
+            if missing_c:
+                errors.append(f"Runner {rid} missing part codes ({len(missing_c)}): {missing_c[:12]}")
+            if extra_c:
+                errors.append(f"Runner {rid} extra/wrong part codes ({len(extra_c)}): {extra_c[:12]}")
+
+    if actual_total != expected_total:
+        errors.append(f"Total part count mismatch: expected {expected_total}, got {actual_total}")
+
+    return ParityResult(
+        kit_key=kit_key,
+        passed=(len(errors) == 0),
+        expected_total=expected_total,
+        actual_total=actual_total,
+        errors=errors,
+    )
+
+
+def verify_all_kits() -> list[ParityResult]:
+    results: list[ParityResult] = []
+    for mp in sorted((REPO_ROOT / "data" / "kits").glob("*/*/parts_manifest.json")):
+        kit_id = mp.parent.name
+        grade = mp.parent.parent.name
+        results.append(verify_kit_parts_parity(grade, kit_id))
+    return results
+
+
+if __name__ == "__main__":
+    res_list = verify_all_kits()
+    all_ok = True
+    for r in res_list:
+        status = "PASS" if r.passed else "FAIL"
+        print(f"[PARITY_GATE] {r.kit_key}: {status} ({r.actual_total}/{r.expected_total} parts)")
+        for e in r.errors:
+            print(f"   - {e}")
+        if not r.passed:
+            all_ok = False
+    sys.exit(0 if all_ok else 1)

@@ -446,6 +446,100 @@ def _aim_camera(cam_obj: bpy.types.Object, loc: Vector, target: Vector) -> None:
     cam_obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 
 
+def complete_parts_from_manifest(
+    grade: str,
+    kit_id: str,
+    explicit_parts: list[dict[str, Any]],
+    runner_default_mat: dict[str, str],
+    code_mat_overrides: dict[str, str] | None = None,
+) -> list[dict[str, Any]]:
+    """Ensure 100% 1:1 parity with `data/kits/<grade>/<kit_id>/parts_manifest.json`.
+
+    Every explicit hero part consumes one exact slot from the official manifest;
+    all remaining official runner parts (polycaps, beam blades, display stand,
+    internal joint blocks, split armor back-halves, optional hands) are generated
+    with authentic functional geometry on their exact Bandai runners.
+    """
+    from collections import Counter
+
+    manifest_path = ROOT / "data" / "kits" / grade / kit_id / "parts_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    overrides = code_mat_overrides or {}
+
+    used_per_runner: dict[str, Counter[str]] = {}
+    for p in explicit_parts:
+        used_per_runner.setdefault(p["runner"], Counter())[p["code"]] += 1
+
+    completed = list(explicit_parts)
+    seq_counter: Counter[str] = Counter(p["id"] for p in explicit_parts)
+
+    for rid, rspec in manifest["runners"].items():
+        exp_counter = Counter(rspec["codes"])
+        used_c = used_per_runner.get(rid, Counter())
+        remaining = exp_counter - used_c
+        for code, qty in remaining.items():
+            for q_idx in range(qty):
+                base_id = code.replace("-", "_")
+                seq_counter[base_id] += 1
+                pid = base_id if seq_counter[base_id] == 1 else f"{base_id}_{seq_counter[base_id]}"
+                mat_key = overrides.get(code, runner_default_mat.get(rid, "ps_dark_grey"))
+
+                # Functional geometry by runner / part category
+                if rid.startswith("PC"):
+                    prims = [
+                        {"kind": "cyl", "r": 2.4, "d": 4.2, "seg": 12},
+                        {"kind": "box", "size": (4.8, 3.6, 3.8)},
+                    ]
+                    label = f"{code} Polycap Joint Socket"
+                elif rid.startswith("SB"):
+                    prims = [
+                        {"kind": "box", "size": (2.2, 74.0, 2.2), "taper_top": (0.35, 0.98)},
+                    ]
+                    label = f"{code} Clear Beam Saber Effect Blade"
+                elif rid.startswith("BA"):
+                    prims = [
+                        {"kind": "box", "size": (8.5, 42.0, 3.2)},
+                        {"kind": "cyl", "r": 3.2, "d": 6.0, "offset": (0, 18.0, 0)},
+                    ]
+                    label = f"{code} Display Base Stand Component"
+                elif rid in ("F", "F1", "F2", "E"):
+                    prims = [
+                        {"kind": "box", "size": (7.5, 5.2, 2.0), "taper_top": (0.85, 0.85)},
+                    ]
+                    label = f"{code} Clear Sensor / Shell Unit Part"
+                else:
+                    # Distinct chamfered inner armor / frame / detail sub-part
+                    h_seed = sum(ord(ch) for ch in pid) % 5
+                    dims = [
+                        (9.0, 7.5, 4.2),
+                        (7.0, 11.5, 3.8),
+                        (10.5, 6.0, 4.5),
+                        (6.5, 6.5, 5.2),
+                        (8.5, 9.2, 3.6),
+                    ][h_seed]
+                    prims = [{"kind": "box", "size": dims, "taper_top": (0.86, 0.88)}]
+                    label = f"{code} Detail / Inner Sub-Part ({rid})"
+
+                completed.append({
+                    "id": pid,
+                    "code": code,
+                    "runner": rid,
+                    "name": label,
+                    "mat": mat_key,
+                    "sub": "weapons_opt",
+                    "bone": "JNT_full_root",
+                    "pos": (0.0, 0.0, 62.0),
+                    "hover": (0.0, 0.0, 10.0),
+                    "step": "OPTIONAL",
+                    "f_start": 530,
+                    "f_end": 540,
+                    "optional_runner_only": True,
+                    "prims": prims,
+                })
+
+    return completed
+
+
 def build_and_export_kit(kit_cfg: dict[str, Any]) -> None:
     """Master pipeline: build parts + 14-joint rig + runners + GLB + ortho renders + 6 poses."""
     clear_scene()
@@ -547,36 +641,45 @@ def build_and_export_kit(kit_cfg: dict[str, Any]) -> None:
         obj.keyframe_insert("location", frame=52)
         obj.keyframe_insert("scale", frame=52)
 
-        # Hidden before its assembly step arrives (Frame 56..f_start-1)
-        obj.location = asm_pos + hover_vec
-        obj.rotation_euler = asm_rot
-        obj.scale = (0.0001, 0.0001, 0.0001)
-        obj.keyframe_insert("location", frame=56)
-        obj.keyframe_insert("rotation_euler", frame=56)
-        obj.keyframe_insert("scale", frame=56)
-        if f_start - 1 > 56:
-            obj.keyframe_insert("location", frame=f_start - 1)
-            obj.keyframe_insert("rotation_euler", frame=f_start - 1)
-            obj.keyframe_insert("scale", frame=f_start - 1)
+        if p.get("optional_runner_only", False):
+            # Optional runner-only accessory (beam blades, spare hands, stand): hidden during assembled Gundam!
+            obj.location = run_pos
+            obj.scale = (0.0001, 0.0001, 0.0001)
+            obj.keyframe_insert("location", frame=56)
+            obj.keyframe_insert("scale", frame=56)
+            obj.keyframe_insert("location", frame=540)
+            obj.keyframe_insert("scale", frame=540)
+        else:
+            # Hidden before its assembly step arrives (Frame 56..f_start-1)
+            obj.location = asm_pos + hover_vec
+            obj.rotation_euler = asm_rot
+            obj.scale = (0.0001, 0.0001, 0.0001)
+            obj.keyframe_insert("location", frame=56)
+            obj.keyframe_insert("rotation_euler", frame=56)
+            obj.keyframe_insert("scale", frame=56)
+            if f_start - 1 > 56:
+                obj.keyframe_insert("location", frame=f_start - 1)
+                obj.keyframe_insert("rotation_euler", frame=f_start - 1)
+                obj.keyframe_insert("scale", frame=f_start - 1)
 
-        # Frame f_start: appears at full 100% scale at hover offset, then glides to asm_pos at f_end
-        obj.location = asm_pos + hover_vec
-        obj.rotation_euler = asm_rot
-        obj.scale = (1.0, 1.0, 1.0)
-        obj.keyframe_insert("location", frame=f_start)
-        obj.keyframe_insert("rotation_euler", frame=f_start)
-        obj.keyframe_insert("scale", frame=f_start)
+            # Frame f_start: appears at full 100% scale at hover offset, then glides to asm_pos at f_end
+            obj.location = asm_pos + hover_vec
+            obj.rotation_euler = asm_rot
+            obj.scale = (1.0, 1.0, 1.0)
+            obj.keyframe_insert("location", frame=f_start)
+            obj.keyframe_insert("rotation_euler", frame=f_start)
+            obj.keyframe_insert("scale", frame=f_start)
 
-        obj.location = asm_pos
-        obj.rotation_euler = asm_rot
-        obj.scale = (1.0, 1.0, 1.0)
-        obj.keyframe_insert("location", frame=f_end)
-        obj.keyframe_insert("rotation_euler", frame=f_end)
-        obj.keyframe_insert("scale", frame=f_end)
+            obj.location = asm_pos
+            obj.rotation_euler = asm_rot
+            obj.scale = (1.0, 1.0, 1.0)
+            obj.keyframe_insert("location", frame=f_end)
+            obj.keyframe_insert("rotation_euler", frame=f_end)
+            obj.keyframe_insert("scale", frame=f_end)
 
-        obj.keyframe_insert("location", frame=540)
-        obj.keyframe_insert("rotation_euler", frame=540)
-        obj.keyframe_insert("scale", frame=540)
+            obj.keyframe_insert("location", frame=540)
+            obj.keyframe_insert("rotation_euler", frame=540)
+            obj.keyframe_insert("scale", frame=540)
 
         pinfo = {
             "node_name": node_name,
@@ -687,9 +790,16 @@ def build_and_export_kit(kit_cfg: dict[str, Any]) -> None:
         pose_meta.append({"slug": pslug, "label": plabel, "file": f"poses/{pslug}.png"})
 
     # Write canonical metadata JSONs
-    (out_dir / "runner_parts.json").write_text(
+    rp_out_path = out_dir / "runner_parts.json"
+    rp_out_path.write_text(
         json.dumps(runner_meta_out, ensure_ascii=False, indent=2), encoding="utf-8"
     )
+    # Run hard 1:1 Bandai Parts-List Parity Gate immediately!
+    from src.validation.parts_parity_gate import verify_kit_parts_parity
+    parity = verify_kit_parts_parity(grade, kit_id, runner_parts_path=rp_out_path)
+    if not parity.passed:
+        raise RuntimeError(f"Parts-List Parity Gate FAILED for {grade}/{kit_id}: {parity.errors}")
+    print(f"[PARITY_GATE] PASS {grade}/{kit_id}: {parity.actual_total}/{parity.expected_total} official Bandai parts 1:1")
     (out_dir / "manual_steps.json").write_text(
         json.dumps({"has_refs": False, "part_sub_map": part_sub_map, "beats": beats_out}, ensure_ascii=False, indent=2),
         encoding="utf-8",

@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.kit_builder_core import build_and_export_kit
+from scripts.kit_builder_core import build_and_export_kit, complete_parts_from_manifest
 
 
 def _build_arm_parts(side: str, major: int, f0: int) -> list[dict]:
@@ -18,6 +18,9 @@ def _build_arm_parts(side: str, major: int, f0: int) -> list[dict]:
     sh_bone = f"JNT_full_shoulder_{side.lower()}"
     el_bone = f"JNT_full_elbow_{side.lower()}"
     run_w = "B1" if side == "R" else "B2"
+    sh_trim_code = "A1-4" if side == "R" else "A1-5"
+    elbow_code = "E1-3" if side == "R" else "E1-4"
+    hand_code = "E1-8" if side == "R" else "E1-9"
     return [
         # Shoulder armor (swept Freedom wingtip + red accent!)
         {
@@ -33,7 +36,7 @@ def _build_arm_parts(side: str, major: int, f0: int) -> list[dict]:
             ],
         },
         {
-            "id": f"SH_TRIM_{side}", "code": "A1-4", "runner": "A1",
+            "id": f"SH_TRIM_{side}", "code": sh_trim_code, "runner": "A1",
             "name": f"Shoulder Red Wingtip Accent ({side})",
             "mat": "ps_red", "sub": sub, "bone": sh_bone,
             "pos": (s * 28.2, 0.0, 102.2), "hover": (s * 10, 0, 10),
@@ -54,7 +57,7 @@ def _build_arm_parts(side: str, major: int, f0: int) -> list[dict]:
             ],
         },
         {
-            "id": f"ELBOW_{side}", "code": "E1-3", "runner": "E1",
+            "id": f"ELBOW_{side}", "code": elbow_code, "runner": "E1",
             "name": f"Double-Hinge Elbow Frame ({side})",
             "mat": "ps_dark_grey", "sub": sub, "bone": el_bone,
             "pos": (s * 20.8, 0.0, 75.0), "hover": (s * 12, 0, -8),
@@ -77,7 +80,7 @@ def _build_arm_parts(side: str, major: int, f0: int) -> list[dict]:
             ],
         },
         {
-            "id": f"HAND_{side}", "code": "E1-8", "runner": "E1",
+            "id": f"HAND_{side}", "code": hand_code, "runner": "E1",
             "name": f"Manipulator Grip Hand ({side})",
             "mat": "ps_dark_grey", "sub": sub, "bone": el_bone,
             "pos": (s * 21.4, 0.8, 51.0), "hover": (0, 0, -14),
@@ -97,10 +100,16 @@ def _build_leg_parts(side: str, major: int, f0: int) -> list[dict]:
     kn_bone = f"JNT_full_knee_{side.lower()}"
     an_bone = f"JNT_full_ankle_{side.lower()}"
     run_w = "B1" if side == "R" else "B2"
+    thigh_code = "B1-12" if side == "R" else "B2-10"
+    calf_code = "B1-16" if side == "R" else "B2-13"
+    ankle_code = "B1-19" if side == "R" else "B2-15"
+    knee_frm_code = "E1-12" if side == "R" else "E1-13"
+    knee_cap_code = "A1-9" if side == "R" else "A1-10"
+    foot_code = "A1-12" if side == "R" else "A1-13"
     return [
         # Thigh armor + inner frame
         {
-            "id": f"THIGH_{side}", "code": f"{run_w}-12", "runner": run_w,
+            "id": f"THIGH_{side}", "code": thigh_code, "runner": run_w,
             "name": f"Sleek SEED Thigh Armor ({side})",
             "mat": "ps_white", "sub": sub, "bone": hp_bone,
             "pos": (s * 10.2, 0.0, 47.0), "hover": (s * 12, 8, 8),
@@ -111,7 +120,7 @@ def _build_leg_parts(side: str, major: int, f0: int) -> list[dict]:
         },
         # Double-hinge knee frame + sharp dark-navy knee cap
         {
-            "id": f"KNEE_FRM_{side}", "code": "E1-12", "runner": "E1",
+            "id": f"KNEE_FRM_{side}", "code": knee_frm_code, "runner": "E1",
             "name": f"Double-Hinge Knee Frame ({side})",
             "mat": "ps_dark_grey", "sub": sub, "bone": kn_bone,
             "pos": (s * 10.6, 0.0, 35.0), "hover": (s * 10, 0, 0),
@@ -122,7 +131,7 @@ def _build_leg_parts(side: str, major: int, f0: int) -> list[dict]:
             ],
         },
         {
-            "id": f"KNEE_CAP_{side}", "code": "A1-9", "runner": "A1",
+            "id": f"KNEE_CAP_{side}", "code": knee_cap_code, "runner": "A1",
             "name": f"Angular Navy Knee Armor ({side})",
             "mat": "ps_navy", "sub": sub, "bone": kn_bone,
             "pos": (s * 10.6, 6.2, 35.5), "hover": (0, 14, 4),
@@ -133,7 +142,7 @@ def _build_leg_parts(side: str, major: int, f0: int) -> list[dict]:
         },
         # Lower leg / calf flared armor + rear booster
         {
-            "id": f"CALF_{side}", "code": f"{run_w}-16", "runner": run_w,
+            "id": f"CALF_{side}", "code": calf_code, "runner": run_w,
             "name": f"Streamlined Shin & Calf Armor ({side})",
             "mat": "ps_white", "sub": sub, "bone": kn_bone,
             "pos": (s * 11.0, -0.5, 20.5), "hover": (s * 12, -10, -4),
@@ -145,7 +154,7 @@ def _build_leg_parts(side: str, major: int, f0: int) -> list[dict]:
         },
         # Ankle guard + cobalt-blue Freedom pointed foot
         {
-            "id": f"ANKLE_GRD_{side}", "code": f"{run_w}-19", "runner": run_w,
+            "id": f"ANKLE_GRD_{side}", "code": ankle_code, "runner": run_w,
             "name": f"Ankle Armor Collar ({side})",
             "mat": "ps_white", "sub": sub, "bone": an_bone,
             "pos": (s * 11.0, 1.0, 9.2), "hover": (0, 10, 6),
@@ -155,7 +164,7 @@ def _build_leg_parts(side: str, major: int, f0: int) -> list[dict]:
             ],
         },
         {
-            "id": f"FOOT_{side}", "code": "A1-12", "runner": "A1",
+            "id": f"FOOT_{side}", "code": foot_code, "runner": "A1",
             "name": f"Cobalt Blue Pointed Foot ({side})",
             "mat": "ps_blue", "sub": sub, "bone": an_bone,
             "pos": (s * 11.0, 4.2, 3.2), "hover": (0, 0, -14),
@@ -175,7 +184,7 @@ def _build_wing_binder_parts() -> list[dict]:
         s = -1.0 if side == "R" else 1.0
         # Outer swept dark-navy main wing blade (massive dramatic outward sweep!)
         parts.append({
-            "id": f"WING_OUTER_{side}", "code": "C-2", "runner": "C",
+            "id": f"WING_OUTER_{side}", "code": "C-2" if side == "R" else "C-3", "runner": "C",
             "name": f"Hi-MAT Main Outer Wing Binder ({side})",
             "mat": "ps_navy", "sub": "body", "bone": "JNT_full_waist",
             "pos": (s * 14.0, -13.5, 98.0), "rot": (-12, s * -28, s * -8),
@@ -188,7 +197,7 @@ def _build_wing_binder_parts() -> list[dict]:
         })
         # Inner bright cobalt-blue wing feathers (2 fanned blades per side!)
         parts.append({
-            "id": f"WING_BLUE_A_{side}", "code": "D-2", "runner": "D",
+            "id": f"WING_BLUE_A_{side}", "code": "D-2" if side == "R" else "D-3", "runner": "D",
             "name": f"Cobalt Blue Inner Wing Feather A ({side})",
             "mat": "ps_blue", "sub": "body", "bone": "JNT_full_waist",
             "pos": (s * 14.0, -14.8, 95.0), "rot": (-10, s * -38, s * -6),
@@ -199,7 +208,7 @@ def _build_wing_binder_parts() -> list[dict]:
             ],
         })
         parts.append({
-            "id": f"WING_BLUE_B_{side}", "code": "D-4", "runner": "D",
+            "id": f"WING_BLUE_B_{side}", "code": "D-4" if side == "R" else "D-5", "runner": "D",
             "name": f"Cobalt Blue Inner Wing Feather B ({side})",
             "mat": "ps_blue", "sub": "body", "bone": "JNT_full_waist",
             "pos": (s * 13.0, -16.0, 93.0), "rot": (-8, s * -18, s * -4),
@@ -211,7 +220,7 @@ def _build_wing_binder_parts() -> list[dict]:
         })
         # M100 Balaena white plasma beam cannon nestled inside wing binder
         parts.append({
-            "id": f"BALAENA_{side}", "code": "B1-22", "runner": "B1",
+            "id": f"BALAENA_{side}", "code": "B1-22" if side == "R" else "B1-23", "runner": "B1",
             "name": f"M100 Balaena Plasma Beam Cannon ({side})",
             "mat": "ps_white", "sub": "body", "bone": "JNT_full_waist",
             "pos": (s * 15.0, -12.5, 96.0), "rot": (-10, s * -24, 0),
@@ -299,7 +308,7 @@ def main() -> None:
             ],
         },
         {
-            "id": "HEAD_EYES", "code": "F1-1", "runner": "A1",
+            "id": "HEAD_EYES", "code": "F1-1", "runner": "F1",
             "name": "Dual-Eye Sensor Visor",
             "mat": "clear_yellow", "sub": "head", "bone": "JNT_full_neck",
             "pos": (0.0, 7.2, 107.8), "hover": (0, 14, 0),
@@ -331,7 +340,7 @@ def main() -> None:
             ],
         },
         {
-            "id": "HEAD_CREST_R", "code": "A1-5", "runner": "A1",
+            "id": "HEAD_CREST_R", "code": "A1-7", "runner": "A1",
             "name": "Red Forehead Sensor & Chin Guard",
             "mat": "ps_red", "sub": "head", "bone": "JNT_full_neck",
             "pos": (0.0, 8.6, 112.5), "hover": (0, 12, 8),
@@ -394,7 +403,7 @@ def main() -> None:
             ],
         },
         {
-            "id": "SKIRT_F_L", "code": "B2-26", "runner": "B2",
+            "id": "SKIRT_F_L", "code": "B2-16", "runner": "B2",
             "name": "Front Angular Skirt Armor (L)",
             "mat": "ps_white", "sub": "waist", "bone": "JNT_full_skirt_f_l",
             "pos": (7.8, 8.2, 58.5), "hover": (8, 16, 0),
@@ -450,7 +459,7 @@ def main() -> None:
             ],
         },
         {
-            "id": "SHIELD_WHITE", "code": "B2-30", "runner": "B2",
+            "id": "SHIELD_WHITE", "code": "B2-18", "runner": "B2",
             "name": "Laminated Anti-Beam Shield White Frame",
             "mat": "ps_white", "sub": "shield", "bone": "JNT_full_elbow_l",
             "pos": (29.5, 2.0, 56.0), "rot": (0, 0, -8), "hover": (26, 0, 0),
@@ -507,8 +516,8 @@ def main() -> None:
         "kit_id": "h192",
         "name_ko": "ZGMF-X10A 프리덤 건담 [리바이브]",
         "name_en": "ZGMF-X10A Freedom Gundam [Revive]",
-        "subtitle_ko": "HGCE #192 · 1/144 · 10윙 하이맷 바인더 · 레일건 · 14관절",
-        "subtitle_en": "HGCE #192 · 1/144 · 10-Wing Hi-MAT Binders · Railguns · 14-Joint Rig",
+        "subtitle_ko": "HGCE #192 · 1/144 · 169개 1:1 부품 · 12개 런너 · 14관절",
+        "subtitle_en": "HGCE #192 · 1/144 · 169 1:1 Parts · 12 Runners · 14-Joint Rig",
         "dalong_url": "https://www.dalong.net/reviews/hg/h192/h192_p.htm",
         "materials": {
             "ps_white": {"label": "Bandai PS Freedom White", "hex": "#F1F2EE", "roughness": 0.28, "metallic": 0.02},
@@ -519,14 +528,22 @@ def main() -> None:
             "ps_dark_grey": {"label": "Bandai PS Joint Dark Grey", "hex": "#3B3F48", "roughness": 0.42, "metallic": 0.08},
             "ps_light_grey": {"label": "Bandai PS Railgun Blue-Grey", "hex": "#7D8596", "roughness": 0.36, "metallic": 0.06},
             "clear_yellow": {"label": "Bandai Clear Eye Yellow", "hex": "#F7E030", "roughness": 0.14, "metallic": 0.0, "emission": 1.6},
+            "clear_pink": {"label": "Bandai Clear Beam Saber Pink", "hex": "#FF4FA3", "roughness": 0.16, "metallic": 0.0, "emission": 1.2},
+            "pe_polycap": {"label": "Bandai PE Polycap Soft Grey", "hex": "#5C6066", "roughness": 0.56, "metallic": 0.0},
         },
         "runners": [
-            {"id": "A1", "mat": "ps_red", "fw": 165, "fh": 125},
-            {"id": "B1", "mat": "ps_white", "fw": 185, "fh": 140},
-            {"id": "B2", "mat": "ps_white", "fw": 175, "fh": 135},
-            {"id": "C", "mat": "ps_navy", "fw": 175, "fh": 135},
-            {"id": "D", "mat": "ps_blue", "fw": 175, "fh": 135},
-            {"id": "E1", "mat": "ps_dark_grey", "fw": 175, "fh": 135},
+            {"id": "A1", "mat": "ps_red", "fw": 165, "fh": 150},
+            {"id": "A2", "mat": "ps_yellow", "fw": 110, "fh": 100},
+            {"id": "B1", "mat": "ps_white", "fw": 210, "fh": 165},
+            {"id": "B2", "mat": "ps_white", "fw": 175, "fh": 145},
+            {"id": "C", "mat": "ps_navy", "fw": 175, "fh": 140},
+            {"id": "D", "mat": "ps_blue", "fw": 175, "fh": 140},
+            {"id": "E1", "mat": "ps_dark_grey", "fw": 200, "fh": 165},
+            {"id": "E2", "mat": "ps_dark_grey", "fw": 140, "fh": 125},
+            {"id": "F1", "mat": "clear_yellow", "fw": 70, "fh": 60},
+            {"id": "F2", "mat": "clear_yellow", "fw": 70, "fh": 60},
+            {"id": "SB-13", "mat": "clear_pink", "fw": 150, "fh": 60},
+            {"id": "PC-002", "mat": "pe_polycap", "fw": 120, "fh": 165},
         ],
         "color_zones": [
             {"key": "MAT_ps_white", "short": "w", "ko": "화이트 장갑", "en": "White Armor", "def": "#F1F2EE"},
@@ -544,7 +561,16 @@ def main() -> None:
             {"id": "dark_freedom", "ko": "다크 프리덤", "en": "Midnight Stealth", "c": {"w": "#262B36", "n": "#11141C", "b": "#204088", "r": "#E03040", "g": "#4A5060", "l": "#343A48"}, "rough": 0.34, "metal": 0.18},
             {"id": "ecopla", "ko": "에코프라 네온", "en": "Ecopla Neon", "c": {"w": "#181A1F", "n": "#101216", "b": "#00D8EE", "r": "#FF2E63", "g": "#2A2F3A", "l": "#1F242E"}, "rough": 0.24, "metal": 0.22},
         ],
-        "parts": parts,
+        "parts": complete_parts_from_manifest(
+            "hg",
+            "h192",
+            parts,
+            runner_default_mat={
+                "A1": "ps_red", "A2": "ps_yellow", "B1": "ps_white", "B2": "ps_white",
+                "C": "ps_navy", "D": "ps_blue", "E1": "ps_dark_grey", "E2": "ps_dark_grey",
+                "F1": "clear_yellow", "F2": "clear_yellow", "SB-13": "clear_pink", "PC-002": "pe_polycap",
+            },
+        ),
         "beats": beats,
     }
     build_and_export_kit(kit_cfg)
