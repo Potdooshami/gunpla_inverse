@@ -105,8 +105,15 @@ def _align_ref_to_3d_canvas(
     if max(im3d.width, im3d.height) > 1100:
         im3d.thumbnail((1100, 1100), Image.Resampling.LANCZOS)
     tw, th = im3d.size
-    a3d = np.array(im3d)[:, :, 3]
-    ys3, xs3 = np.where(a3d > 20)
+    rgba3d = np.array(im3d)
+    a3d = rgba3d[:, :, 3]
+    if int((a3d <= 20).sum()) > 50:
+        ys3, xs3 = np.where(a3d > 20)
+    else:
+        rgb3d = rgba3d[:, :, :3].astype(np.int16)
+        b3 = np.concatenate([rgb3d[0, :], rgb3d[-1, :], rgb3d[:, 0], rgb3d[:, -1]], axis=0)
+        bg3 = np.median(b3, axis=0)
+        ys3, xs3 = np.where(np.abs(rgb3d - bg3).max(axis=2) > 14)
     if len(xs3) >= 20:
         tx0, tx1 = int(xs3.min()), int(xs3.max()) + 1
         ty0, ty1 = int(ys3.min()), int(ys3.max()) + 1
@@ -688,7 +695,11 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
     import sys as _sys
     if str(REPO_ROOT) not in _sys.path:
         _sys.path.insert(0, str(REPO_ROOT))
-    from src.validation.parts_parity_gate import verify_kit_parts_parity, verify_kit_web_refs
+    from src.validation.parts_parity_gate import (
+        verify_kit_parts_parity,
+        verify_kit_runner_overlay_iou,
+        verify_kit_web_refs,
+    )
 
     parity_failures: list[str] = []
     for k_entry in catalog["kits"]:
@@ -705,6 +716,11 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
                 parity_failures.append(f"{g_id}/{k_id} 3-way refs: " + "; ".join(ref_errs[:4]))
             else:
                 print(f"[3WAY_REFS_GATE] PASS {g_id}/{k_id}: all runners have 3D + Manual + Real Photo refs")
+            mean_iou, iou_errs = verify_kit_runner_overlay_iou(g_id, k_id, site_dist=SITE_DIST)
+            if iou_errs:
+                parity_failures.append(f"{g_id}/{k_id} visual overlay (mean IoU={mean_iou:.3f}): " + "; ".join(iou_errs[:4]))
+            else:
+                print(f"[VISUAL_IOU_GATE] PASS {g_id}/{k_id}: Mean Manual CAD IoU={mean_iou:.3f} >= 0.45")
     if parity_failures:
         raise RuntimeError("PARTS-LIST PARITY GATE FAILED — Refusing to export mismatched kits:\n  " + "\n  ".join(parity_failures))
 

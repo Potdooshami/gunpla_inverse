@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from src.validation.parts_parity_gate import verify_all_kits, verify_kit_web_refs
+from src.validation.parts_parity_gate import (
+    verify_all_kits,
+    verify_kit_runner_overlay_iou,
+    verify_kit_web_refs,
+)
 
 
 def test_all_kits_match_official_bandai_parts_list() -> None:
@@ -21,3 +25,14 @@ def test_all_kits_have_3way_runner_compare_assets() -> None:
         if errs:
             ref_failures.extend(errs)
     assert not ref_failures, "3-Way Runner Compare Gate failed:\n" + "\n".join(ref_failures)
+
+
+def test_all_kits_pass_runner_visual_overlay_iou_gate() -> None:
+    results = verify_all_kits()
+    iou_failures = []
+    for r in results:
+        grade, kit_id = r.kit_key.split("/")
+        mean_iou, errs = verify_kit_runner_overlay_iou(grade, kit_id)
+        if errs:
+            iou_failures.append(f"{r.kit_key} (mean IoU={mean_iou:.3f}): " + "; ".join(errs[:4]))
+    assert not iou_failures, "Runner Visual Overlay IoU Gate failed:\n" + "\n".join(iou_failures)

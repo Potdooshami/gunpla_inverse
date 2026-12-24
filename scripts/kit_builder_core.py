@@ -297,27 +297,42 @@ def _build_runner_frame_mesh(
     fh: float,
     mat: Any,
     part_positions: list[tuple[float, float]],
+    cad_layout: dict[str, Any] | None = None,
 ) -> bpy.types.Object:
-    """Create a crisp Bandai-style stepped runner frame with rails & short gates."""
+    """Create a 1:1 Bandai runner frame (exact Manual CAD relief when available)."""
     mesh = bpy.data.meshes.new(f"RUNNER_{rid}")
     bm = bmesh.new()
-    rail = 3.2
     ox, oy, oz = origin
-    # Outer perimeter rails
-    _add_box_prim(bm, (fw, rail, rail), (ox, oy + fh * 0.5, oz))
-    _add_box_prim(bm, (fw, rail, rail), (ox, oy - fh * 0.5, oz))
-    _add_box_prim(bm, (rail, fh, rail), (ox - fw * 0.5, oy, oz))
-    _add_box_prim(bm, (rail, fh, rail), (ox + fw * 0.5, oy, oz))
-    # Central cross sub-rails & circular injection ring
-    _add_box_prim(bm, (fw - rail, rail * 0.72, rail * 0.8), (ox, oy, oz))
-    _add_box_prim(bm, (rail * 0.72, fh - rail, rail * 0.8), (ox, oy, oz))
-    _add_cyl_prim(bm, 7.5, rail * 0.9, segments=20, offset=(ox, oy, oz))
-    # Short runner gates connecting parts to nearest sub-rail
-    for px, py in part_positions:
-        dx = ox - px
-        gate_len = min(8.0, max(3.0, abs(dx) * 0.25))
-        gx = px + (gate_len * 0.5 if dx >= 0 else -gate_len * 0.5)
-        _add_box_prim(bm, (gate_len, 1.4, 1.4), (gx, py, oz))
+
+    if cad_layout and (cad_layout.get("rail_rects") or cad_layout.get("part_rects")):
+        # Exact 1:1 Bandai Manual CAD stepped frame, injection ring, sub-rails, and 3D part relief!
+        for x0, y0, x1, y1 in cad_layout.get("rail_rects", []):
+            rw = max(0.8, (x1 - x0) * fw)
+            rh = max(0.8, (y1 - y0) * fh)
+            cx = ox + ((x0 + x1) * 0.5 - 0.5) * fw
+            cy = oy + (0.5 - (y0 + y1) * 0.5) * fh
+            _add_box_prim(bm, (rw, rh, 2.6), (cx, cy, oz))
+        for x0, y0, x1, y1 in cad_layout.get("part_rects", []):
+            rw = max(1.0, (x1 - x0) * fw)
+            rh = max(1.0, (y1 - y0) * fh)
+            cx = ox + ((x0 + x1) * 0.5 - 0.5) * fw
+            cy = oy + (0.5 - (y0 + y1) * 0.5) * fh
+            _add_box_prim(bm, (rw, rh, 4.6), (cx, cy, oz + 0.4))
+    else:
+        rail = 3.2
+        _add_box_prim(bm, (fw, rail, rail), (ox, oy + fh * 0.5, oz))
+        _add_box_prim(bm, (fw, rail, rail), (ox, oy - fh * 0.5, oz))
+        _add_box_prim(bm, (rail, fh, rail), (ox - fw * 0.5, oy, oz))
+        _add_box_prim(bm, (rail, fh, rail), (ox + fw * 0.5, oy, oz))
+        _add_box_prim(bm, (fw - rail, rail * 0.72, rail * 0.8), (ox, oy, oz))
+        _add_box_prim(bm, (rail * 0.72, fh - rail, rail * 0.8), (ox, oy, oz))
+        _add_cyl_prim(bm, 7.5, rail * 0.9, segments=20, offset=(ox, oy, oz))
+        for px, py in part_positions:
+            dx = ox - px
+            gate_len = min(8.0, max(3.0, abs(dx) * 0.25))
+            gx = px + (gate_len * 0.5 if dx >= 0 else -gate_len * 0.5)
+            _add_box_prim(bm, (gate_len, 1.4, 1.4), (gx, py, oz))
+
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(mesh)
     bm.free()
@@ -565,30 +580,52 @@ def build_and_export_kit(kit_cfg: dict[str, Any]) -> None:
     for p in parts_spec:
         parts_per_runner.setdefault(p["runner"], []).append(p)
 
-    # Compute runner world grid origins at Frame 1 (well separated along X/Y at z=-40)
+    # Load compiled 1:1 Bandai Manual CAD runner layouts if available!
+    cad_layout_path = ROOT / "data" / "kits" / grade / kit_id / "runner_cad_layouts.json"
+    cad_runners: dict[str, Any] = {}
+    if cad_layout_path.exists():
+        cad_runners = json.loads(cad_layout_path.read_text(encoding="utf-8")).get("runners", {})
+
+    # Compute runner world grid origins at Frame 1 (well separated along X at z=-20)
     runner_meta_out: dict[str, Any] = {}
     runner_part_slots: dict[str, tuple[float, float, float]] = {}
+    runner_part_anchors: dict[str, dict[str, float]] = {}
     runner_objs: list[bpy.types.Object] = []
 
     for idx, r in enumerate(runners_cfg):
         rid = r["id"]
+        cad_l = cad_runners.get(rid)
         fw, fh = float(r.get("fw", 160.0)), float(r.get("fh", 120.0))
-        ox = (idx - (len(runners_cfg) - 1) * 0.5) * 210.0
+        if cad_l and cad_l.get("aspect"):
+            asp = float(cad_l["aspect"])
+            max_side = max(fw, fh)
+            if asp >= 1.0:
+                fw, fh = max_side, max(40.0, max_side / asp)
+            else:
+                fh, fw = max_side, max(40.0, max_side * asp)
+        ox = (idx - (len(runners_cfg) - 1) * 0.5) * 240.0
         oy = -180.0
         oz = -20.0
         rparts = parts_per_runner.get(rid, [])
+        anchors = cad_l.get("anchors", []) if cad_l else []
         cols = max(2, min(5, int(math.ceil(math.sqrt(max(1, len(rparts)) * (fw / max(1.0, fh)))))))
         rows = max(1, int(math.ceil(max(1, len(rparts)) / cols)))
         slot_pts: list[tuple[float, float]] = []
         for i, p in enumerate(rparts):
-            rr, cc = divmod(i, cols)
-            px = ox - fw * 0.38 + (cc + 0.5) * (fw * 0.76 / cols)
-            py = oy + fh * 0.38 - (rr + 0.5) * (fh * 0.76 / rows)
+            if anchors:
+                anc = anchors[i % len(anchors)]
+                px = ox + (anc["nx"] - 0.5) * fw
+                py = oy + (0.5 - anc["ny"]) * fh
+                runner_part_anchors[p["id"]] = anc
+            else:
+                rr, cc = divmod(i, cols)
+                px = ox - fw * 0.38 + (cc + 0.5) * (fw * 0.76 / cols)
+                py = oy + fh * 0.38 - (rr + 0.5) * (fh * 0.76 / rows)
             runner_part_slots[p["id"]] = (px, py, oz)
             slot_pts.append((px, py))
 
         rmat = mats[r["mat"]]
-        robj = _build_runner_frame_mesh(rid, (ox, oy, oz), fw, fh, rmat, slot_pts)
+        robj = _build_runner_frame_mesh(rid, (ox, oy, oz), fw, fh, rmat, slot_pts, cad_layout=cad_l)
         runner_objs.append(robj)
         runner_meta_out[rid] = {
             "runner_id": rid,
@@ -690,6 +727,14 @@ def build_and_export_kit(kit_cfg: dict[str, Any]) -> None:
             "mat_label": kit_cfg["materials"][mat_key]["label"],
             "step_badge": p["step"],
         }
+        if pid in runner_part_anchors:
+            anc = runner_part_anchors[pid]
+            pinfo["cad_box"] = [
+                round(max(0.0, (anc["nx"] - anc["nw"] * 0.5) * 100.0), 2),
+                round(max(0.0, (anc["ny"] - anc["nh"] * 0.5) * 100.0), 2),
+                round(max(4.5, anc["nw"] * 100.0), 2),
+                round(max(4.5, anc["nh"] * 100.0), 2),
+            ]
         runner_meta_out[p["runner"]]["parts"].append(pinfo)
         parts_by_step.setdefault(p["step"], []).append(pinfo)
 
@@ -732,11 +777,32 @@ def build_and_export_kit(kit_cfg: dict[str, Any]) -> None:
     scene = bpy.context.scene
     scene.frame_set(1)
     floor_obj.hide_render = True
-    # Crisp light studio backdrop for orthographic runner plates
+    # Crisp white studio backdrop for orthographic runner plates (high contrast for white & clear runners!)
     bg = scene.world.node_tree.nodes.get("Background")
     if bg:
-        bg.inputs["Color"].default_value = (0.94, 0.95, 0.97, 1.0)
-        bg.inputs["Strength"].default_value = 1.15
+        bg.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+        bg.inputs["Strength"].default_value = 1.35
+    # Temporarily give white/clear runner materials crisp studio-CAD shading during ortho render ONLY!
+    saved_ortho_mats: list[tuple[Any, Any, Any]] = []
+    for mkey, override_rgba in (
+        ("ps_white", (0.14, 0.16, 0.20, 1.0)),
+        ("clear_stand", (0.20, 0.26, 0.34, 1.0)),
+        ("clear_rainbow", (0.06, 0.42, 0.56, 1.0)),
+        ("clear_blue", (0.05, 0.28, 0.65, 1.0)),
+    ):
+        if mkey in mats and mats[mkey].node_tree:
+            bsdf = mats[mkey].node_tree.nodes.get("Principled BSDF")
+            if bsdf and "Base Color" in bsdf.inputs:
+                old_c = tuple(bsdf.inputs["Base Color"].default_value)
+                old_e = bsdf.inputs["Emission Strength"].default_value if "Emission Strength" in bsdf.inputs else None
+                bsdf.inputs["Base Color"].default_value = override_rgba
+                if "Emission Strength" in bsdf.inputs:
+                    bsdf.inputs["Emission Strength"].default_value = 0.0
+                saved_ortho_mats.append((bsdf, old_c, old_e))
+    # Hide floating part meshes on CAD-relief runners during ortho render so the 1:1 CAD silhouette is razor sharp!
+    if cad_runners:
+        for pobj in part_objs.values():
+            pobj.hide_render = True
 
     cam_obj.data.type = "ORTHO"
     for r in runners_cfg:
@@ -750,12 +816,20 @@ def build_and_export_kit(kit_cfg: dict[str, Any]) -> None:
         aspect = fw / max(1.0, fh)
         if aspect >= 1.0:
             scene.render.resolution_x = 760
-            scene.render.resolution_y = max(320, int(round(760 / aspect)))
+            scene.render.resolution_y = max(180, int(round(760 / aspect)))
         else:
             scene.render.resolution_y = 760
-            scene.render.resolution_x = max(320, int(round(760 * aspect)))
+            scene.render.resolution_x = max(180, int(round(760 * aspect)))
         scene.render.filepath = str(out_dir / f"runner_ortho_{rid}.png")
         bpy.ops.render.render(write_still=True)
+
+    if cad_runners:
+        for pobj in part_objs.values():
+            pobj.hide_render = False
+    for bsdf, old_c, old_e in saved_ortho_mats:
+        bsdf.inputs["Base Color"].default_value = old_c
+        if old_e is not None and "Emission Strength" in bsdf.inputs:
+            bsdf.inputs["Emission Strength"].default_value = old_e
 
     # 3. Render 6 Studio Hero Pose Shots (at Frame 540, hiding runners)
     scene.frame_set(540)

@@ -130,6 +130,57 @@ def verify_kit_web_refs(grade: str, kit_id: str, site_dist: Path | None = None) 
     return errs
 
 
+def verify_kit_runner_overlay_iou(
+    grade: str,
+    kit_id: str,
+    site_dist: Path | None = None,
+    min_mean_iou: float = 0.45,
+    min_runner_iou: float = 0.30,
+) -> tuple[float, list[str]]:
+    """Hard Visual Fidelity Gate: measure 3D vs Bandai Manual CAD foreground IoU
+    for every runner of a kit. Blocks generic/empty grid runners from shipping!
+    """
+    import numpy as np
+    from PIL import Image
+
+    dist = site_dist or (REPO_ROOT / "site" / "dist")
+    manifest_path = REPO_ROOT / "data" / "kits" / grade / kit_id / "parts_manifest.json"
+    if not manifest_path.exists():
+        return 0.0, [f"Missing parts_manifest.json for {grade}/{kit_id}"]
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    kdir = dist / "assets" / grade / kit_id
+
+    ious: list[float] = []
+    errs: list[str] = []
+    for rid in manifest["runners"].keys():
+        p3d = kdir / f"runners/runner_{rid}.webp"
+        pman = kdir / f"refs/manual_{rid}.webp"
+        if not p3d.exists() or not pman.exists():
+            errs.append(f"{grade}/{kit_id} Runner {rid}: missing 3D or Manual image for IoU check")
+            continue
+        im3 = Image.open(p3d).convert("RGB")
+        imm = Image.open(pman).convert("L").resize(im3.size, Image.Resampling.BILINEAR)
+        a3 = np.asarray(im3, dtype=np.int16)
+        am = np.asarray(imm, dtype=np.int16)
+        # Estimate background from border median of 3D render
+        border = np.concatenate([a3[0, :], a3[-1, :], a3[:, 0], a3[:, -1]], axis=0)
+        bg = np.median(border, axis=0)
+        diff3 = np.abs(a3 - bg).max(axis=2)
+        m3 = diff3 > 14
+        mm = am < 215
+        inter = int(np.logical_and(m3, mm).sum())
+        union = int(np.logical_or(m3, mm).sum())
+        iou = (inter / union) if union > 0 else 0.0
+        ious.append(iou)
+        if iou < min_runner_iou:
+            errs.append(f"{grade}/{kit_id} Runner {rid}: Manual CAD IoU={iou:.3f} < {min_runner_iou:.2f}")
+
+    mean_iou = (sum(ious) / len(ious)) if ious else 0.0
+    if mean_iou < min_mean_iou:
+        errs.append(f"{grade}/{kit_id}: Mean Manual CAD IoU={mean_iou:.3f} < {min_mean_iou:.2f}")
+    return mean_iou, errs
+
+
 def verify_all_kits() -> list[ParityResult]:
     results: list[ParityResult] = []
     for mp in sorted((REPO_ROOT / "data" / "kits").glob("*/*/parts_manifest.json")):
