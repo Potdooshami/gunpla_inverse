@@ -374,7 +374,7 @@ function loadRefImg(rid, kind, onReady) {
   }
   const img = new Image();
   img.onload = () => onReady(img);
-  img.src = `${activeKitBase}/refs/${kind}_${rid}.webp`;
+  img.src = `${activeKitBase}/refs/${kind}_${rid}.webp?v=21`;
   refImgCache.set(key, img);
 }
 
@@ -994,7 +994,7 @@ function loadKit(kitId, isInitial = false) {
   clearIncomingPartLabels();
 
   // Fetch kit manual steps + runner parts metadata
-  fetch(`${activeKitBase}/manual_steps.json`)
+  fetch(`${activeKitBase}/manual_steps.json?v=20`)
     .then(r => r.ok ? r.json() : null)
     .then(d => {
       if (myToken !== loadToken || !d || !Array.isArray(d.beats)) return;
@@ -1012,12 +1012,13 @@ function loadKit(kitId, isInitial = false) {
       } else {
         if (im) im.style.display = "";
         if (ir) ir.style.display = "";
+        updateRunnerMainImage();
       }
       updateManualCalloutUI();
     })
     .catch(() => {});
 
-  fetch(`${activeKitBase}/runner_parts.json`)
+  fetch(`${activeKitBase}/runner_parts.json?v=20`)
     .then(r => r.ok ? r.json() : null)
     .then(d => {
       if (myToken !== loadToken || !d) return;
@@ -1113,7 +1114,7 @@ function loadKit(kitId, isInitial = false) {
 }
 
 // Bootstrap Multi-Kit Catalog then load selected kit
-fetch("/assets/kit_catalog.json")
+fetch("/assets/kit_catalog.json?v=20")
   .then(r => r.ok ? r.json() : null)
   .then(cat => {
     if (cat && Array.isArray(cat.kits) && cat.kits.length > 0) {
@@ -1548,8 +1549,8 @@ function updateRunnerMainImage() {
   if (!img3d.src.endsWith(s3d)) img3d.src = s3d;
 
   if (imgMan && imgReal && manualData.has_refs !== false) {
-    const sMan = `${activeKitBase}/refs/manual_${activeRunnerId}.webp`;
-    const sReal = `${activeKitBase}/refs/real_${activeRunnerId}.webp`;
+    const sMan = `${activeKitBase}/refs/manual_${activeRunnerId}.webp?v=21`;
+    const sReal = `${activeKitBase}/refs/real_${activeRunnerId}.webp?v=21`;
     if (!imgMan.src.endsWith(sMan)) imgMan.src = sMan;
     if (!imgReal.src.endsWith(sReal)) imgReal.src = sReal;
     imgMan.classList.toggle("show", activeRunnerView === "manual");
