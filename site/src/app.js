@@ -661,10 +661,28 @@ function computeRunnerHotspotsAndInit() {
   rootModel.updateMatrixWorld(true);
 
   for (const [rid, rmeta] of Object.entries(runnerPartsData)) {
-    const [fw, fh] = rmeta.frame_size_mm || [rmeta.frame_w_mm || 170, rmeta.frame_h_mm || 130];
-    const [ox, oy] = rmeta.origin_offset_mm || rmeta.origin_mm || [0, 0];
-    const visW = fw * 1.04;
-    const visH = fh * 1.04;
+    let ox, oy, visW, visH;
+    if (rmeta.origin_offset_mm && rmeta.frame_size_mm) {
+      const [fw, fh] = rmeta.frame_size_mm;
+      [ox, oy] = rmeta.origin_offset_mm;
+      visW = fw * 1.04;
+      visH = fh * 1.04;
+    } else {
+      // Measure actual Frame 1 bounds of this runner's parts directly in Three.js!
+      const uBox = new THREE.Box3();
+      for (const pinfo of rmeta.parts) {
+        const node = partNodesByName.get(pinfo.node_name);
+        if (node) uBox.expandByObject(node);
+      }
+      if (uBox.isEmpty()) {
+        const rNode = runnerNodes.find(n => n.name === `RUNNER_${rid}`);
+        if (rNode) uBox.setFromObject(rNode);
+      }
+      ox = (uBox.min.x + uBox.max.x) * 0.5;
+      oy = -(uBox.min.z + uBox.max.z) * 0.5;
+      visW = Math.max(1.0, (uBox.max.x - uBox.min.x) * 1.28);
+      visH = Math.max(1.0, (uBox.max.z - uBox.min.z) * 1.28);
+    }
     const items = [];
     for (const pinfo of rmeta.parts) {
       const node = partNodesByName.get(pinfo.node_name);
@@ -680,6 +698,8 @@ function computeRunnerHotspotsAndInit() {
       let height = ((ryMax - ryMin) / visH) * 100;
       if (width < 3.4) { left -= (3.4 - width) * 0.5; width = 3.4; }
       if (height < 3.4) { top -= (3.4 - height) * 0.5; height = 3.4; }
+      left = Math.max(0, Math.min(100 - width, left));
+      top = Math.max(0, Math.min(100 - height, top));
       items.push({ info: pinfo, left, top, width, height });
     }
     runnerHotspotBoxes.set(rid, items);
