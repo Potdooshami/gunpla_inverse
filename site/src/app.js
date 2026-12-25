@@ -356,6 +356,7 @@ const restBoneQuats = new Map();
 const targetBoneQuats = new Map();
 const runnerNodes = [];
 const partNodesByName = new Map();
+const runnerPreviewNodesByName = new Map();
 let manualData = { part_sub_map: {}, beats: [] };
 let runnerPartsData = null;
 const runnerHotspotBoxes = new Map(); // runner_id -> [{ info, left, top, width, height }]
@@ -374,7 +375,7 @@ function loadRefImg(rid, kind, onReady) {
   }
   const img = new Image();
   img.onload = () => onReady(img);
-  img.src = `${activeKitBase}/refs/${kind}_${rid}.webp?v=28`;
+  img.src = `${activeKitBase}/refs/${kind}_${rid}.webp?v=29`;
   refImgCache.set(key, img);
 }
 
@@ -524,7 +525,14 @@ function renderKitMetaUI(kit) {
   if (tEl) tEl.textContent = lang === "en" ? kit.name_en : kit.name_ko;
   if (mEl) mEl.textContent = lang === "en" ? kit.subtitle_en : kit.subtitle_ko;
 
-  // Dynamic Runner Tabs
+  // Dynamic Runner Tabs + section title
+  const rHeading = document.querySelector("#runners h2");
+  if (rHeading && Array.isArray(kit.runners) && kit.runners.length > 0) {
+    const totalP = kit.runners.reduce((acc, r) => acc + (r.count || 0), 0);
+    rHeading.textContent = lang === "en"
+      ? `1:1 Bandai Runner Orthographic Viewer (${kit.runners.length} Runners · ${totalP} Parts)`
+      : `1:1 반다이 런너 정투영 뷰어 (${kit.runners.length}개 런너 · ${totalP}부품)`;
+  }
   const rtWrap = document.getElementById("runner-tabs");
   if (rtWrap && Array.isArray(kit.runners) && kit.runners.length > 0) {
     rtWrap.innerHTML = "";
@@ -610,7 +618,8 @@ function resizePartPreview() {
 
 function showPartIn3DPreview(pinfo) {
   if (!pGroup || !pCamera || !pControls || !pinfo) return;
-  const srcNode = partNodesByName.get(pinfo.node_name);
+  const hasCadPreview = Boolean(pinfo.preview_node && runnerPreviewNodesByName.has(pinfo.preview_node));
+  const srcNode = hasCadPreview ? runnerPreviewNodesByName.get(pinfo.preview_node) : partNodesByName.get(pinfo.node_name);
   // Update info panel immediately
   const sw = document.getElementById("p3d-sw");
   const cd = document.getElementById("p3d-code");
@@ -646,7 +655,12 @@ function showPartIn3DPreview(pinfo) {
   pCamera.far = Math.max(500, maxDim * 30.0);
   pCamera.updateProjectionMatrix();
   pControls.target.set(0, 0, 0);
-  pCamera.position.set(maxDim * 1.15, maxDim * 0.65, maxDim * 1.75);
+  if (hasCadPreview) {
+    // Crisp front-3/4 angle so the exact Bandai runner silhouette is immediately recognizable!
+    pCamera.position.set(maxDim * 0.36, maxDim * 0.28, maxDim * 1.48);
+  } else {
+    pCamera.position.set(maxDim * 1.15, maxDim * 0.65, maxDim * 1.75);
+  }
   pControls.update();
 }
 
@@ -1004,6 +1018,7 @@ function loadKit(kitId, isInitial = false) {
   allActions = [];
   runnerNodes.length = 0;
   partNodesByName.clear();
+  runnerPreviewNodesByName.clear();
   materialsByName.clear();
   bonesByShort.clear();
   restBoneQuats.clear();
@@ -1019,7 +1034,7 @@ function loadKit(kitId, isInitial = false) {
   clearIncomingPartLabels();
 
   // Fetch kit manual steps + runner parts metadata
-  fetch(`${activeKitBase}/manual_steps.json?v=28`)
+  fetch(`${activeKitBase}/manual_steps.json?v=29`)
     .then(r => r.ok ? r.json() : null)
     .then(d => {
       if (myToken !== loadToken || !d || !Array.isArray(d.beats)) return;
@@ -1043,12 +1058,32 @@ function loadKit(kitId, isInitial = false) {
     })
     .catch(() => {});
 
-  fetch(`${activeKitBase}/runner_parts.json?v=28`)
+  fetch(`${activeKitBase}/runner_parts.json?v=29`)
     .then(r => r.ok ? r.json() : null)
     .then(d => {
       if (myToken !== loadToken || !d) return;
       runnerPartsData = d;
       if (rootModel && runnerHotspotBoxes.size === 0) computeRunnerHotspotsAndInit();
+      // If kit has dedicated 1:1 Bandai CAD runner part preview meshes, load runner_meshes.glb!
+      const needsPreviewGlb = Object.values(d).some(
+        r => r && Array.isArray(r.parts) && r.parts.some(p => Boolean(p.preview_node))
+      );
+      if (needsPreviewGlb) {
+        loader.load(
+          `${activeKitBase}/runner_meshes.glb?v=29`,
+          (pgltf) => {
+            if (myToken !== loadToken) return;
+            pgltf.scene.traverse((obj) => {
+              if (obj.name && obj.name.startsWith("RPART_")) {
+                runnerPreviewNodesByName.set(obj.name, obj);
+              }
+            });
+            if (activePartItem) showPartIn3DPreview(activePartItem.info);
+          },
+          undefined,
+          () => {}
+        );
+      }
     })
     .catch(() => {});
 
@@ -1139,7 +1174,7 @@ function loadKit(kitId, isInitial = false) {
 }
 
 // Bootstrap Multi-Kit Catalog then load selected kit
-fetch("/assets/kit_catalog.json?v=28")
+fetch("/assets/kit_catalog.json?v=29")
   .then(r => r.ok ? r.json() : null)
   .then(cat => {
     if (cat && Array.isArray(cat.kits) && cat.kits.length > 0) {
@@ -1570,12 +1605,12 @@ function updateRunnerMainImage() {
   const imgReal = document.getElementById("runner-img-real");
   if (!img3d) return;
 
-  const s3d = `${activeKitBase}/runners/runner_${activeRunnerId}.webp?v=28`;
+  const s3d = `${activeKitBase}/runners/runner_${activeRunnerId}.webp?v=29`;
   if (!img3d.src.endsWith(s3d)) img3d.src = s3d;
 
   if (imgMan && imgReal && manualData.has_refs !== false) {
-    const sMan = `${activeKitBase}/refs/manual_${activeRunnerId}.webp?v=28`;
-    const sReal = `${activeKitBase}/refs/real_${activeRunnerId}.webp?v=28`;
+    const sMan = `${activeKitBase}/refs/manual_${activeRunnerId}.webp?v=29`;
+    const sReal = `${activeKitBase}/refs/real_${activeRunnerId}.webp?v=29`;
     if (!imgMan.src.endsWith(sMan)) imgMan.src = sMan;
     if (!imgReal.src.endsWith(sReal)) imgReal.src = sReal;
     imgMan.classList.toggle("show", activeRunnerView === "manual");

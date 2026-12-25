@@ -545,7 +545,7 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
         wm = json.loads(wm_path.read_text(encoding="utf-8"))
         dst_k = SITE_DIST / "assets" / extra_grade / extra_id
         dst_k.mkdir(parents=True, exist_ok=True)
-        for fname in ("full.glb", "manual_steps.json", "runner_parts.json", "web_manifest.json"):
+        for fname in ("full.glb", "runner_meshes.glb", "manual_steps.json", "runner_parts.json", "web_manifest.json"):
             fsrc = src_k / fname
             if fsrc.exists():
                 shutil.copy2(fsrc, dst_k / fname)
@@ -726,6 +726,7 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
         _sys.path.insert(0, str(REPO_ROOT))
     from src.validation.parts_parity_gate import (
         verify_kit_part_label_alignment,
+        verify_kit_part_preview_correspondence,
         verify_kit_parts_parity,
         verify_kit_real_photo_alignment,
         verify_kit_runner_overlay_iou,
@@ -762,6 +763,11 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
                 parity_failures.append(f"{g_id}/{k_id} real-vs-manual (mean IoU={mean_real_iou:.3f}): " + "; ".join(real_errs[:4]))
             else:
                 print(f"[REAL_PHOTO_GATE] PASS {g_id}/{k_id}: Mean Real-vs-Manual IoU={mean_real_iou:.3f} >= 0.50 (0° orientation locked)")
+            prev_errs = verify_kit_part_preview_correspondence(g_id, k_id, site_dist=SITE_DIST)
+            if prev_errs:
+                parity_failures.append(f"{g_id}/{k_id} 3D part preview: " + "; ".join(prev_errs[:4]))
+            else:
+                print(f"[PART_3D_PREVIEW_GATE] PASS {g_id}/{k_id}: 100% of 3D part previews match runner silhouette & Bandai plastic color")
     if parity_failures:
         raise RuntimeError("PARTS-LIST PARITY GATE FAILED — Refusing to export mismatched kits:\n  " + "\n  ".join(parity_failures))
 

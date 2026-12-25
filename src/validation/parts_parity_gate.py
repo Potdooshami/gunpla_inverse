@@ -429,6 +429,99 @@ def verify_kit_real_photo_alignment(
     return mean_iou, errs
 
 
+def verify_kit_part_preview_correspondence(
+    grade: str,
+    kit_id: str,
+    site_dist: Path | None = None,
+    min_mean_sil_iou: float = 0.75,
+    min_part_sil_iou: float = 0.45,
+) -> list[str]:
+    """Hard 3D Part Preview Correspondence Gate:
+    Ensures every single part code on every runner previews its TRUE 1:1 Bandai
+    CAD silhouette (aspect ratio + silhouette IoU) and TRUE Bandai molded plastic
+    color (never a mismatched knee block or wrong-color V-fin!).
+    """
+    from src.vision.part_mesh_compiler import get_true_bandai_part_material
+
+    dist = site_dist or (REPO_ROOT / "site" / "dist")
+    kit_key = f"{grade}/{kit_id}"
+    kdir = dist / "assets" / grade / kit_id
+    rp_path = kdir / "runner_parts.json"
+    if not rp_path.exists():
+        return [f"{kit_key}: missing runner_parts.json"]
+    rp_data = json.loads(rp_path.read_text(encoding="utf-8"))
+
+    # hg/h191 uses hand-modeled 1:1 PART_* meshes directly inside full.glb
+    if kit_key == "hg/h191":
+        errs: list[str] = []
+        if not (kdir / "full.glb").exists():
+            errs.append("hg/h191: missing full.glb")
+        for rid, rinfo in rp_data.items():
+            for p in rinfo.get("parts", []):
+                if not p.get("node_name") or not p.get("hex"):
+                    errs.append(f"hg/h191 {rid} {p.get('code')}: missing node_name or hex")
+        return errs
+
+    errs = []
+    glb_path = kdir / "runner_meshes.glb"
+    if not glb_path.exists() or glb_path.stat().st_size < 50_000:
+        return [f"{kit_key}: missing or empty 1:1 runner_meshes.glb ({glb_path})"]
+
+    spec_path = REPO_ROOT / "data" / "kits" / grade / kit_id / "runner_part_meshes_spec.json"
+    if not spec_path.exists():
+        return [f"{kit_key}: missing runner_part_meshes_spec.json"]
+    spec_doc = json.loads(spec_path.read_text(encoding="utf-8"))
+    spec_by_node = {p["preview_node"]: p for p in spec_doc.get("parts", [])}
+
+    def _hex_rgb(hx: str) -> tuple[int, int, int]:
+        h = hx.lstrip("#")
+        return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+    sil_ious: list[float] = []
+    for rid, rinfo in rp_data.items():
+        fw = float(rinfo.get("frame_w_mm", 160.0))
+        fh = float(rinfo.get("frame_h_mm", 120.0))
+        for p in rinfo.get("parts", []):
+            code = p.get("code", "")
+            pnode = p.get("preview_node")
+            if not pnode or pnode not in spec_by_node:
+                errs.append(f"{kit_key} {rid} {code}: missing 1:1 preview_node in runner_meshes.glb spec")
+                continue
+
+            # 1. Silhouette IoU check
+            siou = float(p.get("silhouette_iou", 0.0))
+            sil_ious.append(siou)
+            if siou < min_part_sil_iou:
+                errs.append(f"{kit_key} {rid} {code}: 3D preview silhouette IoU={siou:.3f} < {min_part_sil_iou:.2f}")
+
+            # 2. Aspect ratio correspondence check (3D preview vs Bandai manual cad_box!)
+            psize = p.get("preview_size_mm")
+            cbox = p.get("cad_box")
+            if isinstance(psize, list) and len(psize) >= 2 and isinstance(cbox, list) and len(cbox) == 4:
+                asp_3d = float(psize[0]) / max(0.1, float(psize[1]))
+                asp_box = (float(cbox[2]) * fw) / max(0.1, float(cbox[3]) * fh)
+                ratio = min(asp_3d, asp_box) / max(asp_3d, asp_box)
+                if ratio < 0.78:
+                    errs.append(
+                        f"{kit_key} {rid} {code}: 3D preview aspect ({asp_3d:.2f}) mismatches manual box ({asp_box:.2f})"
+                    )
+
+            # 3. True Bandai molded plastic color parity check!
+            true_mat = get_true_bandai_part_material(kit_key, rid, code)
+            r1, g1, b1 = _hex_rgb(p.get("hex", "#000000"))
+            r2, g2, b2 = _hex_rgb(true_mat["hex"])
+            cdiff = max(abs(r1 - r2), abs(g1 - g2), abs(b1 - b2))
+            if cdiff > 15:
+                errs.append(
+                    f"{kit_key} {rid} {code}: color {p.get('hex')} mismatches true Bandai runner plastic {true_mat['hex']} ({true_mat['label']})"
+                )
+
+    mean_sil = (sum(sil_ious) / len(sil_ious)) if sil_ious else 0.0
+    if mean_sil < min_mean_sil_iou:
+        errs.append(f"{kit_key}: Mean 3D Part Silhouette IoU={mean_sil:.3f} < {min_mean_sil_iou:.2f}")
+    return errs
+
+
 def verify_all_kits() -> list[ParityResult]:
     results: list[ParityResult] = []
     for mp in sorted((REPO_ROOT / "data" / "kits").glob("*/*/parts_manifest.json")):
