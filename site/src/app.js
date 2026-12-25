@@ -375,7 +375,7 @@ function loadRefImg(rid, kind, onReady) {
   }
   const img = new Image();
   img.onload = () => onReady(img);
-  img.src = `${activeKitBase}/refs/${kind}_${rid}.webp?v=29`;
+  img.src = `${activeKitBase}/refs/${kind}_${rid}.webp?v=30`;
   refImgCache.set(key, img);
 }
 
@@ -1034,7 +1034,7 @@ function loadKit(kitId, isInitial = false) {
   clearIncomingPartLabels();
 
   // Fetch kit manual steps + runner parts metadata
-  fetch(`${activeKitBase}/manual_steps.json?v=29`)
+  fetch(`${activeKitBase}/manual_steps.json?v=30`)
     .then(r => r.ok ? r.json() : null)
     .then(d => {
       if (myToken !== loadToken || !d || !Array.isArray(d.beats)) return;
@@ -1058,7 +1058,7 @@ function loadKit(kitId, isInitial = false) {
     })
     .catch(() => {});
 
-  fetch(`${activeKitBase}/runner_parts.json?v=29`)
+  fetch(`${activeKitBase}/runner_parts.json?v=30`)
     .then(r => r.ok ? r.json() : null)
     .then(d => {
       if (myToken !== loadToken || !d) return;
@@ -1070,7 +1070,7 @@ function loadKit(kitId, isInitial = false) {
       );
       if (needsPreviewGlb) {
         loader.load(
-          `${activeKitBase}/runner_meshes.glb?v=29`,
+          `${activeKitBase}/runner_meshes.glb?v=30`,
           (pgltf) => {
             if (myToken !== loadToken) return;
             pgltf.scene.traverse((obj) => {
@@ -1081,7 +1081,7 @@ function loadKit(kitId, isInitial = false) {
             if (activePartItem) showPartIn3DPreview(activePartItem.info);
           },
           undefined,
-          () => {}
+          (err) => { console.error("Runner Preview GLB Error:", err); }
         );
       }
     })
@@ -1174,7 +1174,7 @@ function loadKit(kitId, isInitial = false) {
 }
 
 // Bootstrap Multi-Kit Catalog then load selected kit
-fetch("/assets/kit_catalog.json?v=29")
+fetch("/assets/kit_catalog.json?v=30")
   .then(r => r.ok ? r.json() : null)
   .then(cat => {
     if (cat && Array.isArray(cat.kits) && cat.kits.length > 0) {
@@ -1605,12 +1605,12 @@ function updateRunnerMainImage() {
   const imgReal = document.getElementById("runner-img-real");
   if (!img3d) return;
 
-  const s3d = `${activeKitBase}/runners/runner_${activeRunnerId}.webp?v=29`;
+  const s3d = `${activeKitBase}/runners/runner_${activeRunnerId}.webp?v=30`;
   if (!img3d.src.endsWith(s3d)) img3d.src = s3d;
 
   if (imgMan && imgReal && manualData.has_refs !== false) {
-    const sMan = `${activeKitBase}/refs/manual_${activeRunnerId}.webp?v=29`;
-    const sReal = `${activeKitBase}/refs/real_${activeRunnerId}.webp?v=29`;
+    const sMan = `${activeKitBase}/refs/manual_${activeRunnerId}.webp?v=30`;
+    const sReal = `${activeKitBase}/refs/real_${activeRunnerId}.webp?v=30`;
     if (!imgMan.src.endsWith(sMan)) imgMan.src = sMan;
     if (!imgReal.src.endsWith(sReal)) imgReal.src = sReal;
     imgMan.classList.toggle("show", activeRunnerView === "manual");

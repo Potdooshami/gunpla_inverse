@@ -183,11 +183,11 @@ def build_runner_preview_glb(grade: str, kit_id: str) -> Path:
 
     out_glb = ROOT / "outputs" / grade / kit_id / "runner_meshes.glb"
     out_glb.parent.mkdir(parents=True, exist_ok=True)
+    # Export standard glTF 2.0 binary (no Draco extension) so browser GLTFLoader decodes with zero external WASM!
     bpy.ops.export_scene.gltf(
         filepath=str(out_glb),
         export_format="GLB",
-        export_draco_mesh_compression_enable=True,
-        export_draco_mesh_compression_level=6,
+        export_draco_mesh_compression_enable=False,
         export_materials="EXPORT",
     )
     sz_mb = out_glb.stat().st_size / (1024 * 1024)

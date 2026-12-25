@@ -467,6 +467,17 @@ def verify_kit_part_preview_correspondence(
     if not glb_path.exists() or glb_path.stat().st_size < 50_000:
         return [f"{kit_key}: missing or empty 1:1 runner_meshes.glb ({glb_path})"]
 
+    # Inspect GLB JSON chunk directly: verify no Draco dependency & 100% RPART_* node presence!
+    import struct
+    raw_glb = glb_path.read_bytes()
+    if len(raw_glb) < 20 or raw_glb[:4] != b"glTF":
+        return [f"{kit_key}: invalid GLB header in {glb_path}"]
+    json_len = struct.unpack("<I", raw_glb[12:16])[0]
+    glb_json = json.loads(raw_glb[20 : 20 + json_len].decode("utf-8"))
+    if "KHR_draco_mesh_compression" in glb_json.get("extensionsRequired", []):
+        errs.append(f"{kit_key}: runner_meshes.glb requires KHR_draco_mesh_compression (browser GLTFLoader has no DRACOLoader!)")
+    glb_node_names = {n.get("name", "") for n in glb_json.get("nodes", [])}
+
     spec_path = REPO_ROOT / "data" / "kits" / grade / kit_id / "runner_part_meshes_spec.json"
     if not spec_path.exists():
         return [f"{kit_key}: missing runner_part_meshes_spec.json"]
@@ -484,8 +495,8 @@ def verify_kit_part_preview_correspondence(
         for p in rinfo.get("parts", []):
             code = p.get("code", "")
             pnode = p.get("preview_node")
-            if not pnode or pnode not in spec_by_node:
-                errs.append(f"{kit_key} {rid} {code}: missing 1:1 preview_node in runner_meshes.glb spec")
+            if not pnode or pnode not in spec_by_node or pnode not in glb_node_names:
+                errs.append(f"{kit_key} {rid} {code}: missing 1:1 preview_node '{pnode}' in runner_meshes.glb")
                 continue
 
             # 1. Silhouette IoU check
