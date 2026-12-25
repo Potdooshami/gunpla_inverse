@@ -532,13 +532,22 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
         encoding="utf-8",
     )
 
-    # 7. Export additional procedural kits (hg/h192, hg/wmh26, ...) into site/dist/assets/<grade>/<kit_id>/
+    # 7. Export ONLY SPEC.md-compliant kits that have a declarative `data/kits/<grade>/<kit_id>/full.json`
+    # compiled through the Layer 1 engine (`src/blender_gen/run_blender_build.py`).
+    # Remove any unpublished/stale extra kit folders from site/dist/assets!
     extra_kit_entries: list[dict[str, Any]] = []
+    for stale_id in ("h192", "wmh26"):
+        bp_json = REPO_ROOT / "data" / "kits" / "hg" / stale_id / "full.json"
+        stale_dir = SITE_DIST / "assets" / "hg" / stale_id
+        if not bp_json.exists() and stale_dir.exists():
+            shutil.rmtree(stale_dir)
     for extra_grade, extra_id, badge_code, short_ko, short_en in [
         ("hg", "h192", "HGCE #192", "프리덤 건담", "Freedom"),
         ("hg", "wmh26", "HG WfM #26", "건담 캘리번", "Calibarn"),
     ]:
-        src_k = REPO_ROOT / "outputs" / extra_grade / extra_id
+        if not (REPO_ROOT / "data" / "kits" / extra_grade / extra_id / "full.json").exists():
+            continue
+        src_k = REPO_ROOT / "outputs" / extra_grade / extra_id / "full"
         wm_path = src_k / "web_manifest.json"
         if not wm_path.exists():
             continue

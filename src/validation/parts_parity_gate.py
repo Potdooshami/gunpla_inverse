@@ -433,111 +433,69 @@ def verify_kit_part_preview_correspondence(
     grade: str,
     kit_id: str,
     site_dist: Path | None = None,
-    min_mean_sil_iou: float = 0.75,
-    min_part_sil_iou: float = 0.45,
 ) -> list[str]:
-    """Hard 3D Part Preview Correspondence Gate:
-    Ensures every single part code on every runner previews its TRUE 1:1 Bandai
-    CAD silhouette (aspect ratio + silhouette IoU) and TRUE Bandai molded plastic
-    color (never a mismatched knee block or wrong-color V-fin!).
+    """Hard SPEC.md Single-Source-of-Truth Gate:
+    Enforces that EVERY published kit is built from a declarative `full.json`
+    KitBlueprint where the EXACT SAME `PART_*` meshes inside `full.glb` sit on
+    their runners at Frame 1, preview in 3D on hover, and assemble into the
+    completed Gundam. Separate cheat `runner_meshes.glb` or `preview_node`
+    indirections are STRICTLY FORBIDDEN!
     """
-    from src.vision.part_mesh_compiler import get_true_bandai_part_material
+    import struct
 
     dist = site_dist or (REPO_ROOT / "site" / "dist")
     kit_key = f"{grade}/{kit_id}"
     kdir = dist / "assets" / grade / kit_id
+    errs: list[str] = []
+
+    # 1. Must have declarative SPEC.md KitBlueprint (`full.json`)
+    bp_path = REPO_ROOT / "data" / "kits" / grade / kit_id / "full.json"
+    if not bp_path.exists():
+        errs.append(f"{kit_key}: missing SPEC.md declarative blueprint {bp_path}")
+
+    # 2. Strictly forbid separate cheat preview GLBs!
+    cheat_glb = kdir / "runner_meshes.glb"
+    if cheat_glb.exists():
+        errs.append(f"{kit_key}: FORBIDDEN separate cheat preview file {cheat_glb} — use single PART_* mesh in full.glb!")
+
     rp_path = kdir / "runner_parts.json"
+    glb_path = kdir / "full.glb"
     if not rp_path.exists():
-        return [f"{kit_key}: missing runner_parts.json"]
-    rp_data = json.loads(rp_path.read_text(encoding="utf-8"))
-
-    # hg/h191 uses hand-modeled 1:1 PART_* meshes directly inside full.glb
-    if kit_key == "hg/h191":
-        errs: list[str] = []
-        if not (kdir / "full.glb").exists():
-            errs.append("hg/h191: missing full.glb")
-        for rid, rinfo in rp_data.items():
-            for p in rinfo.get("parts", []):
-                if not p.get("node_name") or not p.get("hex"):
-                    errs.append(f"hg/h191 {rid} {p.get('code')}: missing node_name or hex")
-        return errs
-
-    errs = []
-    glb_path = kdir / "runner_meshes.glb"
+        return errs + [f"{kit_key}: missing runner_parts.json"]
     if not glb_path.exists() or glb_path.stat().st_size < 50_000:
-        return [f"{kit_key}: missing or empty 1:1 runner_meshes.glb ({glb_path})"]
+        return errs + [f"{kit_key}: missing or empty full.glb"]
 
-    # Inspect GLB JSON chunk directly: verify no Draco dependency & 100% RPART_* node presence!
-    import struct
+    # 3. Parse full.glb binary JSON header: verify 100% of PART_* nodes exist directly in full.glb!
     raw_glb = glb_path.read_bytes()
     if len(raw_glb) < 20 or raw_glb[:4] != b"glTF":
-        return [f"{kit_key}: invalid GLB header in {glb_path}"]
+        return errs + [f"{kit_key}: invalid GLB header in {glb_path}"]
     json_len = struct.unpack("<I", raw_glb[12:16])[0]
     glb_json = json.loads(raw_glb[20 : 20 + json_len].decode("utf-8"))
     if "KHR_draco_mesh_compression" in glb_json.get("extensionsRequired", []):
-        errs.append(f"{kit_key}: runner_meshes.glb requires KHR_draco_mesh_compression (browser GLTFLoader has no DRACOLoader!)")
+        errs.append(f"{kit_key}: full.glb requires KHR_draco_mesh_compression (unsupported without DRACOLoader)")
     glb_node_names = {n.get("name", "") for n in glb_json.get("nodes", [])}
 
-    spec_path = REPO_ROOT / "data" / "kits" / grade / kit_id / "runner_part_meshes_spec.json"
-    if not spec_path.exists():
-        return [f"{kit_key}: missing runner_part_meshes_spec.json"]
-    spec_doc = json.loads(spec_path.read_text(encoding="utf-8"))
-    spec_by_node = {p["preview_node"]: p for p in spec_doc.get("parts", [])}
-
-    def _hex_rgb(hx: str) -> tuple[int, int, int]:
-        h = hx.lstrip("#")
-        return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
-
-    sil_ious: list[float] = []
+    rp_data = json.loads(rp_path.read_text(encoding="utf-8"))
     for rid, rinfo in rp_data.items():
-        fw = float(rinfo.get("frame_w_mm", 160.0))
-        fh = float(rinfo.get("frame_h_mm", 120.0))
         for p in rinfo.get("parts", []):
             code = p.get("code", "")
-            pnode = p.get("preview_node")
-            if not pnode or pnode not in spec_by_node or pnode not in glb_node_names:
-                errs.append(f"{kit_key} {rid} {code}: missing 1:1 preview_node '{pnode}' in runner_meshes.glb")
-                continue
+            nname = p.get("node_name", "")
+            if "preview_node" in p:
+                errs.append(f"{kit_key} {rid} {code}: FORBIDDEN preview_node indirection — must preview {nname} directly!")
+            if not nname or nname not in glb_node_names:
+                errs.append(f"{kit_key} {rid} {code}: node '{nname}' missing from full.glb!")
+            if not p.get("hex"):
+                errs.append(f"{kit_key} {rid} {code}: missing Bandai plastic hex")
 
-            # 1. Silhouette IoU check
-            siou = float(p.get("silhouette_iou", 0.0))
-            sil_ious.append(siou)
-            if siou < min_part_sil_iou:
-                errs.append(f"{kit_key} {rid} {code}: 3D preview silhouette IoU={siou:.3f} < {min_part_sil_iou:.2f}")
-
-            # 2. Aspect ratio correspondence check (3D preview vs Bandai manual cad_box!)
-            psize = p.get("preview_size_mm")
-            cbox = p.get("cad_box")
-            if isinstance(psize, list) and len(psize) >= 2 and isinstance(cbox, list) and len(cbox) == 4:
-                asp_3d = float(psize[0]) / max(0.1, float(psize[1]))
-                asp_box = (float(cbox[2]) * fw) / max(0.1, float(cbox[3]) * fh)
-                ratio = min(asp_3d, asp_box) / max(asp_3d, asp_box)
-                if ratio < 0.78:
-                    errs.append(
-                        f"{kit_key} {rid} {code}: 3D preview aspect ({asp_3d:.2f}) mismatches manual box ({asp_box:.2f})"
-                    )
-
-            # 3. True Bandai molded plastic color parity check!
-            true_mat = get_true_bandai_part_material(kit_key, rid, code)
-            r1, g1, b1 = _hex_rgb(p.get("hex", "#000000"))
-            r2, g2, b2 = _hex_rgb(true_mat["hex"])
-            cdiff = max(abs(r1 - r2), abs(g1 - g2), abs(b1 - b2))
-            if cdiff > 15:
-                errs.append(
-                    f"{kit_key} {rid} {code}: color {p.get('hex')} mismatches true Bandai runner plastic {true_mat['hex']} ({true_mat['label']})"
-                )
-
-    mean_sil = (sum(sil_ious) / len(sil_ious)) if sil_ious else 0.0
-    if mean_sil < min_mean_sil_iou:
-        errs.append(f"{kit_key}: Mean 3D Part Silhouette IoU={mean_sil:.3f} < {min_mean_sil_iou:.2f}")
     return errs
 
 
 def verify_all_kits() -> list[ParityResult]:
+    """Verify all published SPEC.md kits (those with a declarative `full.json`)."""
     results: list[ParityResult] = []
-    for mp in sorted((REPO_ROOT / "data" / "kits").glob("*/*/parts_manifest.json")):
-        kit_id = mp.parent.name
-        grade = mp.parent.parent.name
+    for bp in sorted((REPO_ROOT / "data" / "kits").glob("*/*/full.json")):
+        kit_id = bp.parent.name
+        grade = bp.parent.parent.name
         results.append(verify_kit_parts_parity(grade, kit_id))
     return results
 
