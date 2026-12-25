@@ -500,11 +500,12 @@ def assemble_kit_scene(
     _load_reference_sheets(calibration_path, col_ref)
 
     # 3. Compile all parts from declarative GeometryOp DSL
+    kit_id = blueprint["kit_meta"]["kit_id"]
     part_specs = {p["part_id"]: p for p in blueprint["parts"]}
     part_objs: dict[str, Any] = {}
     conn_empties: dict[str, dict[str, Any]] = {}
     for pid, pspec in part_specs.items():
-        obj, emps = compile_part(pspec, mat_cache, col_parts)
+        obj, emps = compile_part(pspec, mat_cache, col_parts, kit_id=kit_id)
         obj.rotation_mode = "XYZ"
         part_objs[pid] = obj
         conn_empties[pid] = emps

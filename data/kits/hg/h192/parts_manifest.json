@@ -3,12 +3,13 @@
   "source": "Dalong.net HGCE #192 Manual Parts List (h192_m0004.JPG)",
   "runners": {
     "A1": {
-      "expected_count": 16,
+      "expected_count": 17,
       "codes": [
         "A1-1",
         "A1-2",
         "A1-3",
         "A1-4",
+        "A1-5",
         "A1-5",
         "A1-6",
         "A1-7",
@@ -24,11 +25,12 @@
       ]
     },
     "A2": {
-      "expected_count": 6,
+      "expected_count": 7,
       "codes": [
         "A2-17",
         "A2-18",
         "A2-19",
+        "A2-20",
         "A2-20",
         "A2-21",
         "A2-22"
@@ -101,10 +103,13 @@
       ]
     },
     "C": {
-      "expected_count": 12,
+      "expected_count": 15,
       "codes": [
         "C-1",
+        "C-1",
         "C-2",
+        "C-2",
+        "C-3",
         "C-3",
         "C-4",
         "C-5",
@@ -118,17 +123,21 @@
       ]
     },
     "D": {
-      "expected_count": 14,
+      "expected_count": 18,
       "codes": [
         "D-1",
+        "D-1",
+        "D-2",
         "D-2",
         "D-3",
+        "D-4",
         "D-4",
         "D-5",
         "D-6",
         "D-7",
         "D-8",
         "D-9",
+        "D-10",
         "D-10",
         "D-11",
         "D-12",
@@ -232,5 +241,5 @@
       ]
     }
   },
-  "total_parts": 169
+  "total_parts": 178
 }

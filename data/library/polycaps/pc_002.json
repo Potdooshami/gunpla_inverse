@@ -71,6 +71,127 @@
           "axis": [-1.0, 0.0, 0.0]
         }
       ]
+    },
+    "PC-2": {
+      "display_name": "PC-2 Cylindrical Shoulder Socket Polycap",
+      "geometry_ops": [
+        { "op": "add", "type": "box", "size_mm": [5.6, 5.4, 5.4], "bevel_mm": 0.45, "transform": { "location_mm": [0.0, 0.0, 0.0] } },
+        { "op": "subtract", "type": "cylinder", "radius_mm": 1.85, "depth_mm": 6.4, "segments": 20, "transform": { "location_mm": [0.0, 0.0, 0.0], "rotation_deg": [0.0, 90.0, 0.0] } }
+      ],
+      "connectors": [
+        { "id": "gate_side", "kind": "gate", "preset": "side_gate_standard", "position_mm": [-2.8, 0.0, 0.0], "axis": [-1.0, 0.0, 0.0] }
+      ]
+    },
+    "PC-3": {
+      "display_name": "PC-3 Ball-Joint Socket Polycap",
+      "geometry_ops": [
+        { "op": "add", "type": "box", "size_mm": [5.8, 5.4, 5.6], "bevel_mm": 0.45, "transform": { "location_mm": [0.0, 0.0, 0.0] } },
+        { "op": "subtract", "type": "sphere", "radius_mm": 2.1, "segments": 20, "transform": { "location_mm": [0.0, 0.0, 0.0] } }
+      ],
+      "connectors": [
+        { "id": "gate_side", "kind": "gate", "preset": "side_gate_standard", "position_mm": [-2.9, 0.0, 0.0], "axis": [-1.0, 0.0, 0.0] }
+      ]
+    },
+    "PC-4": {
+      "display_name": "PC-4 Compact Hinge Polycap",
+      "geometry_ops": [
+        { "op": "add", "type": "box", "size_mm": [4.4, 4.6, 4.4], "bevel_mm": 0.4, "transform": { "location_mm": [0.0, 0.0, 0.0] } },
+        { "op": "subtract", "type": "cylinder", "radius_mm": 1.5, "depth_mm": 5.2, "segments": 18, "transform": { "location_mm": [0.0, 0.0, 0.0], "rotation_deg": [90.0, 0.0, 0.0] } }
+      ],
+      "connectors": [
+        { "id": "gate_side", "kind": "gate", "preset": "side_gate_standard", "position_mm": [-2.2, 0.0, 0.0], "axis": [-1.0, 0.0, 0.0] }
+      ]
+    },
+    "PC-5": {
+      "display_name": "PC-5 Waist / Skirt Ball Socket Polycap",
+      "geometry_ops": [
+        { "op": "add", "type": "box", "size_mm": [5.4, 5.4, 4.8], "bevel_mm": 0.4, "transform": { "location_mm": [0.0, 0.0, 0.0] } },
+        { "op": "subtract", "type": "sphere", "radius_mm": 2.0, "segments": 18, "transform": { "location_mm": [0.0, 0.0, 0.0] } }
+      ],
+      "connectors": [
+        { "id": "gate_side", "kind": "gate", "preset": "side_gate_standard", "position_mm": [-2.7, 0.0, 0.0], "axis": [-1.0, 0.0, 0.0] }
+      ]
+    },
+    "PC-6": {
+      "display_name": "PC-6 Heavy Hip Axis Cylinder Polycap",
+      "geometry_ops": [
+        { "op": "add", "type": "box", "size_mm": [6.8, 6.2, 6.2], "bevel_mm": 0.5, "transform": { "location_mm": [0.0, 0.0, 0.0] } },
+        { "op": "subtract", "type": "cylinder", "radius_mm": 2.1, "depth_mm": 7.6, "segments": 20, "transform": { "location_mm": [0.0, 0.0, 0.0], "rotation_deg": [0.0, 90.0, 0.0] } }
+      ],
+      "connectors": [
+        { "id": "gate_side", "kind": "gate", "preset": "side_gate_standard", "position_mm": [-3.4, 0.0, 0.0], "axis": [-1.0, 0.0, 0.0] }
+      ]
+    },
+    "PC-7": {
+      "display_name": "PC-7 Ankle Ball-Joint Polycap",
+      "geometry_ops": [
+        { "op": "add", "type": "cylinder", "radius_mm": 2.3, "depth_mm": 3.4, "segments": 20, "transform": { "location_mm": [0.0, 0.0, 0.0] } },
+        { "op": "add", "type": "cylinder", "radius_mm": 1.35, "depth_mm": 3.0, "segments": 18, "transform": { "location_mm": [0.0, 0.0, 2.8] } },
+        { "op": "add", "type": "sphere", "radius_mm": 2.1, "segments": 20, "transform": { "location_mm": [0.0, 0.0, 4.4] } }
+      ],
+      "connectors": [
+        { "id": "gate_side", "kind": "gate", "preset": "side_gate_standard", "position_mm": [-2.3, 0.0, 0.0], "axis": [-1.0, 0.0, 0.0] }
+      ]
+    },
+    "PC-8": {
+      "display_name": "PC-8 Small Cylindrical Sleeve Polycap",
+      "geometry_ops": [
+        { "op": "add", "type": "cylinder", "radius_mm": 2.4, "depth_mm": 4.2, "segments": 20, "transform": { "location_mm": [0.0, 0.0, 0.0], "rotation_deg": [0.0, 90.0, 0.0] } },
+        { "op": "subtract", "type": "cylinder", "radius_mm": 1.5, "depth_mm": 5.0, "segments": 18, "transform": { "location_mm": [0.0, 0.0, 0.0], "rotation_deg": [0.0, 90.0, 0.0] } }
+      ],
+      "connectors": [
+        { "id": "gate_side", "kind": "gate", "preset": "side_gate_standard", "position_mm": [0.0, -2.4, 0.0], "axis": [0.0, -1.0, 0.0] }
+      ]
+    },
+    "PC-9": {
+      "display_name": "PC-9 Waist Ball-Socket Block Polycap",
+      "geometry_ops": [
+        { "op": "add", "type": "box", "size_mm": [6.4, 6.4, 5.4], "bevel_mm": 0.45, "transform": { "location_mm": [0.0, 0.0, 0.0] } },
+        { "op": "subtract", "type": "sphere", "radius_mm": 2.2, "segments": 20, "transform": { "location_mm": [0.0, 0.0, 0.6] } }
+      ],
+      "connectors": [
+        { "id": "gate_side", "kind": "gate", "preset": "side_gate_standard", "position_mm": [-3.2, 0.0, 0.0], "axis": [-1.0, 0.0, 0.0] }
+      ]
+    },
+    "PC-10": {
+      "display_name": "PC-10 Shoulder Swing Hinge Polycap",
+      "geometry_ops": [
+        { "op": "add", "type": "box", "size_mm": [5.8, 5.0, 5.0], "bevel_mm": 0.4, "transform": { "location_mm": [0.0, 0.0, 0.0] } },
+        { "op": "subtract", "type": "cylinder", "radius_mm": 1.6, "depth_mm": 6.0, "segments": 18, "transform": { "location_mm": [0.0, 0.0, 0.0], "rotation_deg": [90.0, 0.0, 0.0] } }
+      ],
+      "connectors": [
+        { "id": "gate_side", "kind": "gate", "preset": "side_gate_standard", "position_mm": [-2.9, 0.0, 0.0], "axis": [-1.0, 0.0, 0.0] }
+      ]
+    },
+    "PC-11": {
+      "display_name": "PC-11 Wrist Ball-Socket Polycap",
+      "geometry_ops": [
+        { "op": "add", "type": "box", "size_mm": [4.8, 4.8, 4.4], "bevel_mm": 0.35, "transform": { "location_mm": [0.0, 0.0, 0.0] } },
+        { "op": "subtract", "type": "sphere", "radius_mm": 1.85, "segments": 18, "transform": { "location_mm": [0.0, 0.0, 0.0] } }
+      ],
+      "connectors": [
+        { "id": "gate_side", "kind": "gate", "preset": "side_gate_standard", "position_mm": [-2.4, 0.0, 0.0], "axis": [-1.0, 0.0, 0.0] }
+      ]
+    },
+    "PC-12": {
+      "display_name": "PC-12 Wing / Thruster Hinge Polycap",
+      "geometry_ops": [
+        { "op": "add", "type": "box", "size_mm": [4.6, 5.2, 4.2], "bevel_mm": 0.35, "transform": { "location_mm": [0.0, 0.0, 0.0] } },
+        { "op": "subtract", "type": "cylinder", "radius_mm": 1.5, "depth_mm": 6.0, "segments": 18, "transform": { "location_mm": [0.0, 0.0, 0.0], "rotation_deg": [0.0, 90.0, 0.0] } }
+      ],
+      "connectors": [
+        { "id": "gate_side", "kind": "gate", "preset": "side_gate_standard", "position_mm": [-2.3, 0.0, 0.0], "axis": [-1.0, 0.0, 0.0] }
+      ]
+    },
+    "PC-13": {
+      "display_name": "PC-13 Micro Peg Socket Polycap",
+      "geometry_ops": [
+        { "op": "add", "type": "cylinder", "radius_mm": 2.2, "depth_mm": 3.6, "segments": 18, "transform": { "location_mm": [0.0, 0.0, 0.0] } },
+        { "op": "subtract", "type": "cylinder", "radius_mm": 1.4, "depth_mm": 4.2, "segments": 18, "transform": { "location_mm": [0.0, 0.0, 0.0] } }
+      ],
+      "connectors": [
+        { "id": "gate_side", "kind": "gate", "preset": "side_gate_standard", "position_mm": [-2.2, 0.0, 0.0], "axis": [-1.0, 0.0, 0.0] }
+      ]
     }
   }
 }

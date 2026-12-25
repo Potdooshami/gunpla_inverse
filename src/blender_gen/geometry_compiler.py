@@ -427,15 +427,16 @@ def compile_part(
     part_spec: dict[str, Any],
     mat_cache: dict[str, Any],
     collection: Any,
+    kit_id: str = "",
 ) -> tuple[Any, dict[str, Any]]:
     """Compile a PartSpec via Blender Native Hard-Surface builder or declarative GeometryOp DSL."""
     part_id = part_spec["part_id"]
     base_mat_key = part_spec["material_ref"]
     cad_entries = part_spec.get("cad_mesh_entries") or []
 
-    # Check if a calibrated Blender-native hard-surface builder is registered for this part
+    # Check if a calibrated Blender-native hard-surface builder is registered for THIS specific kit
     hs_obj = None
-    if not cad_entries:
+    if not cad_entries and kit_id == "h191":
         for fn in (
             build_hg_h191_head_part_hs,
             build_hg_h191_body_1to1,

@@ -535,6 +535,67 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
     # 7. Export ONLY SPEC.md-compliant kits that have a declarative `data/kits/<grade>/<kit_id>/full.json`
     # compiled through the Layer 1 engine (`src/blender_gen/run_blender_build.py`).
     # Remove any unpublished/stale extra kit folders from site/dist/assets!
+    EXTRA_KIT_META: dict[str, dict[str, Any]] = {
+        "h192": {
+            "name_ko": "ZGMF-X10A 프리덤 건담 [리바이브]",
+            "name_en": "ZGMF-X10A Freedom Gundam [Revive]",
+            "subtitle_ko": "1/144 스케일 · 178개 1:1 부품 · 12개 런너 · 13관절 리깅",
+            "subtitle_en": "1/144 Scale · 178 1:1 Parts · 12 Runners · 13-Joint Rig",
+            "color_zones": [
+                {"key": "MAT_ps_freedom_white", "short": "w", "ko": "화이트 장갑", "en": "Freedom White", "def": "#F0F2F5"},
+                {"key": "MAT_ps_cobalt_blue",   "short": "b", "ko": "코발트 윙·발", "en": "Cobalt Wings", "def": "#2254B6"},
+                {"key": "MAT_ps_freedom_navy",  "short": "n", "ko": "네이비 흉부·엣지", "en": "Midnight Navy", "def": "#212B40"},
+                {"key": "MAT_ps_steel_blue",    "short": "s", "ko": "스틸블루 레일건", "en": "Steel Railgun", "def": "#7885A3"},
+                {"key": "MAT_ps_crimson_red",   "short": "r", "ko": "크림슨 포인트", "en": "Crimson Red", "def": "#C9242B"},
+                {"key": "MAT_ps_frame_grey",    "short": "g", "ko": "프레임·라이플", "en": "Frame & Rifle", "def": "#404550"},
+            ],
+            "paint_presets": [
+                {"id": "original", "ko": "오리지널 프리덤", "en": "Original Freedom", "c": {"w": "#F0F2F5", "b": "#2254B6", "n": "#212B40", "s": "#7885A3", "r": "#C9242B", "g": "#404550"}, "rough": 0.30, "metal": 0.05},
+                {"id": "deactive", "ko": "디액티브 모드", "en": "Deactive Mode", "c": {"w": "#A8ADB6", "b": "#6B7280", "n": "#3D434D", "s": "#808794", "r": "#6E7480", "g": "#4B505A"}, "rough": 0.48, "metal": 0.04},
+                {"id": "strike", "ko": "스트라이크 골드", "en": "Strike Gold", "c": {"w": "#F4F6FA", "b": "#1B46A8", "n": "#151D30", "s": "#4A6FA5", "r": "#C8232C", "g": "#D4AF37"}, "rough": 0.24, "metal": 0.22},
+                {"id": "gcp", "ko": "상하이 GCP 컬러", "en": "Shanghai GCP", "c": {"w": "#F5F7FA", "b": "#2B65D9", "n": "#1B253A", "s": "#91A3C0", "r": "#D92B36", "g": "#4A5160"}, "rough": 0.28, "metal": 0.08},
+                {"id": "midnight", "ko": "미드나잇 블랙", "en": "Midnight Coating", "c": {"w": "#1C2029", "b": "#1E3A8A", "n": "#0F131C", "s": "#334155", "r": "#E11D48", "g": "#272C38"}, "rough": 0.22, "metal": 0.26},
+                {"id": "realtype", "ko": "리얼 타입", "en": "Real Type", "c": {"w": "#D8D6CE", "b": "#2E4765", "n": "#242A33", "s": "#5B6573", "r": "#9E2A2B", "g": "#30343B"}, "rough": 0.56, "metal": 0.05},
+            ],
+            "major_vis": {
+                1: ["body"],
+                2: ["body", "head"],
+                3: ["body", "head", "arm_r", "arm_l"],
+                4: ["arm_r"],
+                5: ["arm_l"],
+                6: ["body", "waist"],
+                7: ["leg_r"],
+                8: ["leg_l"],
+                9: ["waist", "leg_r", "leg_l", "railgun_r", "railgun_l"],
+                10: ["body", "wings"],
+                11: ["body", "head", "arm_r", "arm_l", "waist", "leg_r", "leg_l", "railgun_r", "railgun_l", "wings"],
+                12: ["body", "head", "arm_r", "arm_l", "waist", "leg_r", "leg_l", "railgun_r", "railgun_l", "wings", "rifle", "shield"],
+            },
+            "manual_cuts": {
+                1: ("h192_m0005.JPG", 0.04, 0.04, 0.50, 0.50),
+                2: ("h192_m0005.JPG", 0.50, 0.04, 0.96, 0.42),
+                3: ("h192_m0005.JPG", 0.04, 0.50, 0.50, 0.95),
+                4: ("h192_m0005.JPG", 0.50, 0.42, 0.96, 0.72),
+                5: ("h192_m0005.JPG", 0.50, 0.70, 0.96, 0.96),
+                6: ("h192_m0006.JPG", 0.52, 0.58, 0.96, 0.96),
+                7: ("h192_m0006.JPG", 0.04, 0.04, 0.52, 0.62),
+                8: ("h192_m0006.JPG", 0.52, 0.04, 0.96, 0.58),
+                9: ("h192_m0007.JPG", 0.04, 0.04, 0.52, 0.54),
+                10: ("h192_m0007.JPG", 0.50, 0.04, 0.96, 0.54),
+                11: ("h192_m0008.JPG", 0.04, 0.04, 0.96, 0.55),
+                12: ("h192_m0009.JPG", 0.04, 0.04, 0.96, 0.55),
+            },
+            "poses_renders": [
+                ("front_hero", "Front Standing", "03_assembled_front_iso.png"),
+                ("rear_wings", "Rear 10-Blade Wings", "04_assembled_rear_iso.png"),
+                ("action_rig", "Articulated Pose", "05_rig_posed.png"),
+                ("exploded", "Exploded Snap-Fit", "02_exploded_iso.png"),
+                ("upper_bust", "Upper Bust Close-up", "proj_upper_34.png"),
+                ("runners_all", "12 Bandai Runners", "01_runners_top.png"),
+            ],
+        },
+    }
+
     extra_kit_entries: list[dict[str, Any]] = []
     for stale_id in ("h192", "wmh26"):
         bp_json = REPO_ROOT / "data" / "kits" / "hg" / stale_id / "full.json"
@@ -545,27 +606,155 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
         ("hg", "h192", "HGCE #192", "프리덤 건담", "Freedom"),
         ("hg", "wmh26", "HG WfM #26", "건담 캘리번", "Calibarn"),
     ]:
-        if not (REPO_ROOT / "data" / "kits" / extra_grade / extra_id / "full.json").exists():
+        bp_extra_path = REPO_ROOT / "data" / "kits" / extra_grade / extra_id / "full.json"
+        if not bp_extra_path.exists():
             continue
         src_k = REPO_ROOT / "outputs" / extra_grade / extra_id / "full"
         wm_path = src_k / "web_manifest.json"
-        if not wm_path.exists():
+        if not wm_path.exists() or not (src_k / "full.glb").exists():
             continue
         wm = json.loads(wm_path.read_text(encoding="utf-8"))
+        bp_k = json.loads(bp_extra_path.read_text(encoding="utf-8"))
+        k_meta_ui = EXTRA_KIT_META.get(extra_id, {})
         dst_k = SITE_DIST / "assets" / extra_grade / extra_id
         dst_k.mkdir(parents=True, exist_ok=True)
-        for fname in ("full.glb", "runner_meshes.glb", "manual_steps.json", "runner_parts.json", "web_manifest.json"):
-            fsrc = src_k / fname
-            if fsrc.exists():
-                shutil.copy2(fsrc, dst_k / fname)
+        # Never copy any legacy separate runner_meshes.glb! Single-source full.glb ONLY!
+        if (dst_k / "runner_meshes.glb").exists():
+            (dst_k / "runner_meshes.glb").unlink()
+        shutil.copy2(src_k / "full.glb", dst_k / "full.glb")
+        shutil.copy2(wm_path, dst_k / "web_manifest.json")
+
+        # Build runner_parts.json directly from declarative full.json + verified runner_part_boxes.json!
+        k_mats = dict(lib_mats)
+        k_mats.update(bp_k.get("materials", {}))
+        k_hex = {k: v.get("hex", "#CCCCCC") for k, v in k_mats.items()}
+        k_lbl = {k: v.get("label", k) for k, v in k_mats.items()}
+        k_part_badge: dict[str, str] = {}
+        for st in bp_k.get("assembly_steps", []):
+            cid = st.get("child_part_id")
+            ss = st.get("sub_step")
+            if cid and ss and cid not in k_part_badge:
+                k_part_badge[cid] = f"STEP {ss}"
+        root_pid = bp_k.get("kit_meta", {}).get("root_part_id")
+        if root_pid and root_pid not in k_part_badge:
+            k_part_badge[root_pid] = "STEP 1-1"
+
+        pboxes_k_path = REPO_ROOT / "data" / "kits" / extra_grade / extra_id / "runner_part_boxes.json"
+        pboxes_k = json.loads(pboxes_k_path.read_text(encoding="utf-8")).get("runners", {}) if pboxes_k_path.exists() else {}
+        rp_data: dict[str, dict[str, Any]] = {}
+        for r in bp_k.get("runners", []):
+            rid = r["runner_id"]
+            rp_data[rid] = {
+                "runner_id": rid,
+                "frame_size_mm": r.get("frame_size_mm", [160.0, 180.0]),
+                "origin_offset_mm": r.get("origin_offset_mm", [0.0, 0.0, 0.0]),
+                "parts": [],
+            }
+        k_part_sub_map: dict[str, str] = {}
+        k_part_info: dict[str, dict[str, Any]] = {}
+        k_code_use: dict[tuple[str, str], int] = {}
+        for p in bp_k.get("parts", []):
+            pid = p["part_id"]
+            rid = p["runner_id"]
+            code = p.get("manual_part_code") or pid
+            mref = p.get("material_ref", "")
+            k_part_sub_map[f"PART_{pid}"] = p.get("sub_assembly", "body")
+            use_i = k_code_use.get((rid, code), 0)
+            k_code_use[(rid, code)] = use_i + 1
+            entries = pboxes_k.get(rid, {}).get(code, [])
+            cbox = entries[use_i]["box"] if use_i < len(entries) else None
+            pinfo: dict[str, Any] = {
+                "node_name": f"PART_{pid}",
+                "code": code,
+                "runner_id": rid,
+                "name": p.get("display_name", pid),
+                "hex": k_hex.get(mref, "#CCCCCC"),
+                "mat_label": k_lbl.get(mref, mref),
+                "step_badge": k_part_badge.get(pid, "OPTIONAL"),
+            }
+            if cbox is not None:
+                pinfo["cad_box"] = cbox
+            k_part_info[pid] = pinfo
+            if rid in rp_data:
+                rp_data[rid]["parts"].append(pinfo)
+        (dst_k / "runner_parts.json").write_text(json.dumps(rp_data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        # Build manual_steps.json grouped by sub_step with Bandai manual diagram cuts!
+        raw_k = REPO_ROOT / "data" / "raw" / extra_grade / extra_id
+        k_cuts_dst = dst_k / "manual_cuts"
+        k_cut_urls: dict[int, str] = {}
+        if include_ref_crops and k_meta_ui.get("manual_cuts"):
+            k_cuts_dst.mkdir(parents=True, exist_ok=True)
+            k_pages: dict[str, Image.Image] = {}
+            for maj_n, (pg_name, x0, y0, x1, y1) in k_meta_ui["manual_cuts"].items():
+                pg_p = raw_k / "manual" / pg_name
+                if not pg_p.exists():
+                    continue
+                if pg_name not in k_pages:
+                    k_pages[pg_name] = Image.open(pg_p).convert("RGB")
+                pg = k_pages[pg_name]
+                pw, ph = pg.size
+                out_w = k_cuts_dst / f"major_{maj_n:02d}.webp"
+                cr = pg.crop((int(x0 * pw), int(y0 * ph), int(x1 * pw), int(y1 * ph)))
+                cr.thumbnail((640, 640), Image.Resampling.LANCZOS)
+                cr.save(out_w, format="WEBP", quality=86, method=5)
+                k_cut_urls[maj_n] = f"/assets/{extra_grade}/{extra_id}/manual_cuts/major_{maj_n:02d}.webp"
+
+        vs_k_path = src_k / "video_script.json"
+        vs_k = json.loads(vs_k_path.read_text(encoding="utf-8")) if vs_k_path.exists() else {}
+        seg_by_child: dict[str, tuple[int, int]] = {}
+        for seg in vs_k.get("segments", []):
+            if seg.get("type") == "assemble_step":
+                cap = str(seg.get("caption", ""))
+                cid_tok = cap.split("->")[0].strip()
+                seg_by_child[cid_tok] = (int(seg["frame_start"]), int(seg["frame_end"]))
+
+        grouped_beats: list[dict[str, Any]] = []
+        sub_order: list[str] = []
+        sub_groups: dict[str, list[dict[str, Any]]] = {}
+        for st in sorted(bp_k.get("assembly_steps", []), key=lambda s: int(s["step_index"])):
+            ss = str(st.get("sub_step") or f"{st.get('major_step', 1)}-1")
+            if ss not in sub_groups:
+                sub_order.append(ss)
+                sub_groups[ss] = []
+            sub_groups[ss].append(st)
+
+        major_vis_k = k_meta_ui.get("major_vis", {})
+        for b_idx, ss in enumerate(sub_order):
+            st_list = sub_groups[ss]
+            maj = int(st_list[0].get("major_step") or 1)
+            f_starts, f_ends = [], []
+            inc_parts: list[dict[str, Any]] = []
+            if b_idx == 0 and root_pid and root_pid in k_part_info:
+                inc_parts.append(k_part_info[root_pid])
+            for st in st_list:
+                cid = st["child_part_id"]
+                if cid in seg_by_child:
+                    f_starts.append(seg_by_child[cid][0])
+                    f_ends.append(seg_by_child[cid][1])
+                if cid in k_part_info and not any(x["node_name"] == f"PART_{cid}" for x in inc_parts):
+                    inc_parts.append(k_part_info[cid])
+            fs = min(f_starts) if f_starts else 91
+            fe = max(f_ends) if f_ends else 190
+            cam_az = -28 if maj not in (10, 11) else 148
+            grouped_beats.append({
+                "index": b_idx,
+                "major": maj,
+                "badge": f"STEP {ss}",
+                "caption": st_list[0].get("title", f"STEP {ss}"),
+                "frame_start": fs,
+                "frame_end": fe,
+                "visible_subs": major_vis_k.get(maj, ["body"]),
+                "incoming_parts": inc_parts,
+                "manual_cut": k_cut_urls.get(maj, ""),
+                "camera": {"azim": cam_az, "elev": 16, "dist": 2.15},
+            })
 
         # Convert runner orthographic PNGs -> WebP + export aligned 3-way refs (manual CAD + real runner photo!)
         r_dst = dst_k / "runners"
         r_dst.mkdir(parents=True, exist_ok=True)
         refs_k_dst = dst_k / "refs"
-        rp_data = json.loads((src_k / "runner_parts.json").read_text(encoding="utf-8"))
         runners_summary: list[dict[str, Any]] = []
-        raw_k = REPO_ROOT / "data" / "raw" / extra_grade / extra_id
 
         # Exact manual Parts List & real runner photo crop + verified orientation specs per kit:
         # manual: (rel_path, (x0,y0,x1,y1))
@@ -576,12 +765,12 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
                 "A2":     (("manual/h192_m0004.JPG", (0.180, 0.415, 0.265, 0.495)), ("runners/h192_r05.jpg", (0.51, 0.09, 0.96, 0.54), 90, [], False)),
                 "B1":     (("manual/h192_m0004.JPG", (0.305, 0.402, 0.568, 0.530)), ("runners/h192_r03.jpg", (0.052, 0.015, 0.985, 0.965), 180, [], True)),
                 "B2":     (("manual/h192_m0004.JPG", (0.582, 0.402, 0.758, 0.530)), ("runners/h192_r04.jpg", (0.02, 0.02, 0.98, 0.98), 0, [], True)),
-                "C":      (("manual/h192_m0004.JPG", (0.030, 0.576, 0.265, 0.686)), ("runners/h192_r01.jpg", (0.02, 0.02, 0.98, 0.98), 0, [], True)),
-                "D":      (("manual/h192_m0004.JPG", (0.282, 0.576, 0.506, 0.686)), ("runners/h192_r02.jpg", (0.015, 0.02, 0.985, 0.965), 180, [], True)),
-                "E1":     (("manual/h192_m0004.JPG", (0.542, 0.568, 0.678, 0.692)), ("runners/h192_r06.jpg", (0.03, 0.02, 0.975, 0.97), 90, [], True)),
+                "C":      (("manual/h192_m0004.JPG", (0.030, 0.576, 0.265, 0.674)), ("runners/h192_r01.jpg", (0.02, 0.02, 0.98, 0.98), 0, [], True)),
+                "D":      (("manual/h192_m0004.JPG", (0.282, 0.576, 0.506, 0.672)), ("runners/h192_r02.jpg", (0.015, 0.02, 0.985, 0.965), 180, [], True)),
+                "E1":     (("manual/h192_m0004.JPG", (0.542, 0.568, 0.678, 0.683)), ("runners/h192_r06.jpg", (0.03, 0.02, 0.975, 0.97), 90, [], True)),
                 "E2":     (("manual/h192_m0004.JPG", (0.715, 0.602, 0.815, 0.684)), ("runners/h192_r07.jpg", (0.02, 0.02, 0.56, 0.70), 270, [], False)),
                 "F1":     (("manual/h192_m0004.JPG", (0.892, 0.362, 0.946, 0.404)), ("runners/h192_r05.jpg", (0.11, 0.05, 0.29, 0.25), 0, [], False)),
-                "F2":     (("manual/h192_m0004.JPG", (0.888, 0.428, 0.948, 0.468)), ("runners/h192_r05.jpg", (0.30, 0.04, 0.52, 0.25), 0, [], False)),
+                "F2":     (("manual/h192_m0004.JPG", (0.888, 0.420, 0.948, 0.468)), ("runners/h192_r05.jpg", (0.30, 0.04, 0.52, 0.25), 0, [], False)),
                 "SB-13":  (("manual/h192_m0004.JPG", (0.778, 0.505, 0.928, 0.550)), ("runners/h192_r07.jpg", (0.05, 0.73, 0.58, 0.96), 0, [], False)),
                 "PC-002": (("manual/h192_m0004.JPG", (0.858, 0.594, 0.942, 0.684)), ("runners/h192_r07.jpg", (0.56, 0.05, 0.97, 0.44), 90, [], False)),
             },
@@ -604,8 +793,11 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
         elif not include_ref_crops and refs_k_dst.exists():
             shutil.rmtree(refs_k_dst)
 
-        for rid in wm.get("runners", []):
-            png_p = src_k / f"runner_ortho_{rid}.png"
+        for r in bp_k.get("runners", []):
+            rid = r["runner_id"]
+            png_p = src_k / "renders" / f"runner_ortho_{rid}.png"
+            if not png_p.exists():
+                png_p = src_k / f"runner_ortho_{rid}.png"
             if png_p.exists():
                 _to_webp(png_p, r_dst / f"runner_{rid}.webp", max_dim=900, quality=86)
                 if include_ref_crops and rid in kit_ref_map:
@@ -633,48 +825,48 @@ def export_web_bundle(include_ref_crops: bool = True) -> Path:
                             tmp_crop.unlink(missing_ok=True)
             runners_summary.append({"id": rid, "count": len(rp_data.get(rid, {}).get("parts", []))})
 
-        # Ensure manual_steps.json accurately reflects `has_refs` for this kit!
-        ms_dst = dst_k / "manual_steps.json"
-        if ms_dst.exists():
-            ms_obj = json.loads(ms_dst.read_text(encoding="utf-8"))
-            ms_obj["has_refs"] = bool(include_ref_crops and kit_ref_map)
-            ms_dst.write_text(json.dumps(ms_obj, ensure_ascii=False, indent=2), encoding="utf-8")
+        (dst_k / "manual_steps.json").write_text(
+            json.dumps(
+                {"has_refs": bool(include_ref_crops and kit_ref_map), "part_sub_map": k_part_sub_map, "beats": grouped_beats},
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
 
-        # Convert 6 studio pose PNGs -> WebP + OG card JPG
+        # Convert studio renders -> WebP gallery + OG card
         p_dst = dst_k / "poses"
         p_dst.mkdir(parents=True, exist_ok=True)
         poses_list: list[dict[str, str]] = []
-        for idx_p, pitem in enumerate(wm.get("poses", [])):
-            psrc = src_k / pitem["file"]
+        for idx_p, (slug, label, rfile) in enumerate(k_meta_ui.get("poses_renders", [])):
+            psrc = src_k / "renders" / rfile
             if psrc.exists():
-                out_w = p_dst / f"{pitem['slug']}.webp"
+                out_w = p_dst / f"{slug}.webp"
                 _to_webp(psrc, out_w, max_dim=800, quality=86)
                 poses_list.append({
-                    "slug": pitem["slug"],
-                    "label": pitem["label"],
-                    "url": f"/assets/{extra_grade}/{extra_id}/poses/{pitem['slug']}.webp",
+                    "slug": slug,
+                    "label": label,
+                    "url": f"/assets/{extra_grade}/{extra_id}/poses/{slug}.webp",
                 })
-                if idx_p == 0:
-                    _generate_og_card(src_k / "poses", dst_k / f"og_{extra_id}.jpg")
 
         extra_kit_entries.append({
             "id": f"{extra_grade}/{extra_id}",
             "code": badge_code,
             "short_ko": short_ko,
             "short_en": short_en,
-            "name_ko": wm["name_ko"],
-            "name_en": wm["name_en"],
-            "subtitle_ko": wm["subtitle_ko"],
-            "subtitle_en": wm["subtitle_en"],
-            "part_count": wm["part_count"],
-            "runner_count": wm["runner_count"],
+            "name_ko": k_meta_ui.get("name_ko", short_ko),
+            "name_en": k_meta_ui.get("name_en", short_en),
+            "subtitle_ko": k_meta_ui.get("subtitle_ko", ""),
+            "subtitle_en": k_meta_ui.get("subtitle_en", ""),
+            "part_count": len(bp_k.get("parts", [])),
+            "runner_count": len(bp_k.get("runners", [])),
             "runners": runners_summary,
             "base_url": f"/assets/{extra_grade}/{extra_id}",
             "has_video": False,
-            "dalong_url": wm.get("dalong_url", ""),
+            "dalong_url": bp_k.get("kit_meta", {}).get("dalong_url", ""),
             "poses": poses_list,
-            "color_zones": wm.get("color_zones", []),
-            "paint_presets": wm.get("paint_presets", []),
+            "color_zones": k_meta_ui.get("color_zones", []),
+            "paint_presets": k_meta_ui.get("paint_presets", []),
         })
 
     # 8. Write unified multi-kit catalog to site/dist/assets/kit_catalog.json
