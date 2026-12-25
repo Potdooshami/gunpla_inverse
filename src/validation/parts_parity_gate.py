@@ -140,8 +140,36 @@ def verify_kit_runner_overlay_iou(
     """Hard Visual Fidelity Gate: measure 3D vs Bandai Manual CAD foreground IoU
     for every runner of a kit. Blocks generic/empty grid runners from shipping!
     """
+    import cv2
     import numpy as np
     from PIL import Image
+
+    def _fill_lineart_interiors(mm_bool: np.ndarray) -> np.ndarray:
+        """Fill enclosed small/medium white interiors of Bandai hollow line-art CAD drawings
+        (e.g. 2023+ Witch from Mercury white/clear runners) while keeping large open runner bays empty.
+        """
+        mm_u8 = mm_bool.astype(np.uint8)
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+        closed = cv2.morphologyEx(mm_u8, cv2.MORPH_CLOSE, k)
+        inv = (1 - closed).astype(np.uint8)
+        num, labels, stats, _ = cv2.connectedComponentsWithStats(inv, connectivity=4)
+        hh, ww = mm_u8.shape
+        border_bg = 0
+        for lbl in range(1, num):
+            x, y, w, h, area = stats[lbl]
+            if x == 0 or y == 0 or x + w >= ww or y + h >= hh:
+                border_bg += area
+        # Frameless hollow line-art runners (e.g. clear stand BA-0) have open outer background (>45%)
+        # so strictly enclosed interiors up to 15% are genuine solid parts, not empty runner bays.
+        max_part_area = int(hh * ww * (0.15 if (border_bg / max(1, hh * ww) > 0.45 and mm_u8.mean() < 0.28) else 0.022))
+        out = mm_u8.copy()
+        for lbl in range(1, num):
+            x, y, w, h, area = stats[lbl]
+            if x == 0 or y == 0 or x + w >= ww or y + h >= hh:
+                continue
+            if area <= max_part_area:
+                out[labels == lbl] = 1
+        return out > 0
 
     dist = site_dist or (REPO_ROOT / "site" / "dist")
     manifest_path = REPO_ROOT / "data" / "kits" / grade / kit_id / "parts_manifest.json"
@@ -167,7 +195,7 @@ def verify_kit_runner_overlay_iou(
         bg = np.median(border, axis=0)
         diff3 = np.abs(a3 - bg).max(axis=2)
         m3 = diff3 > 14
-        mm = am < 215
+        mm = _fill_lineart_interiors(am < 215)
         inter = int(np.logical_and(m3, mm).sum())
         union = int(np.logical_or(m3, mm).sum())
         iou = (inter / union) if union > 0 else 0.0
@@ -367,7 +395,7 @@ def verify_kit_real_photo_alignment(
         bg = np.median(border, axis=0).astype(np.float32)
         diff = np.linalg.norm(rcrop.astype(np.float32) - bg, axis=2)
         mr = (diff > 16.0).astype(np.uint8)
-        if mr.mean() < 0.20:
+        if mr.mean() < 0.30:
             rgray = cv2.cvtColor(rcrop, cv2.COLOR_RGB2GRAY)
             edges = cv2.Canny(rgray, 10, 30)
             mr = np.maximum(mr, (cv2.dilate(edges, kd, iterations=1) > 0).astype(np.uint8))
